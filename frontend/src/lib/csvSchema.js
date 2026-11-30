@@ -28,9 +28,11 @@ const IGNORED_HEADER_PATTERNS = [
   /^e-?mail(\s+address)?$/i,
   /^e-?posta(\s+adresi)?$/i,
   /^submitted\s*at$/i,
+  /^g[öo]nderim\s*(no|id|zaman[ıi]|tarihi)$/i,
   /^submission\s*(id|time|date)$/i,
   /^response\s*id$/i,
   /^respondent\s*id$/i,
+  /^kat[ıi]l[ıi]mc[ıi]\s*(no|id)$/i,
   /^created\s*at$/i,
   /^updated\s*at$/i,
 ];

@@ -3,14 +3,17 @@
  * Retains the `FeedbackTable` filename/export so existing imports stay intact,
  * while rendering all project-wide enabled columns (`getActiveColumns`) plus a
  * Session column in a hairline-bordered spreadsheet grid with:
- * - Search-by-Column dropdown (`All Columns`, `Session`, or any enabled column)
- * - Real-time search input and filtered/total row counter badge
+ * - Live bidirectional EN ↔ TR column header and non-numeric cell translation
+ *   (`csvTranslations.js`) without mutating stored `responses.extra_data`
+ * - "Show Original" toolbar toggle (`Languages` icon) to inspect raw CSV values
+ * - Bilingual real-time search matching both raw original and translated values
  * - Column visibility picker popover (`Select All` / `Clear` + per-column checkboxes)
- * - Click-to-sort column headers (numeric sort for `number`, alphabetical for text/category)
+ * - Click-to-sort column headers (numeric sort for `number`, locale-aware `en`/`tr`
+ *   alphabetical sort for currently displayed text/category values)
  * - Clean client-side pagination (`25` or `50` rows per page) for large CSVs
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -20,12 +23,14 @@ import {
   ChevronRight,
   Columns3,
   Database,
+  Languages,
   Search,
   SearchX,
   X,
 } from 'lucide-react';
 import { useLang } from '../context/LangContext.jsx';
 import { getActiveColumns } from '../lib/csvSchema.js';
+import { translateCellValue, translateColumnLabel } from '../lib/csvTranslations.js';
 
 const PAGE_SIZE_OPTIONS = [25, 50];
 
@@ -39,12 +44,50 @@ function formatCellValue(raw) {
   return String(raw).trim();
 }
 
+/**
+ * Checks whether a candidate string matches a search query using both standard
+ * Unicode lowercasing and Turkish locale lowercasing (`İ/i`, `I/ı`).
+ */
+function includesIgnoreCase(candidate, queryStd, queryTr) {
+  if (!candidate) {
+    return false;
+  }
+  return (
+    candidate.toLowerCase().includes(queryStd) ||
+    candidate.toLocaleLowerCase('tr').includes(queryTr)
+  );
+}
+
+/**
+ * Matches a cell value against both its untouched raw CSV string and its EN/TR
+ * translated variants so search works seamlessly regardless of active UI language.
+ */
+function matchesBilingualCell(rawVal, colType, queryStd, queryTr) {
+  const rawText = formatCellValue(rawVal);
+  if (!rawText) {
+    return false;
+  }
+  if (includesIgnoreCase(rawText, queryStd, queryTr)) {
+    return true;
+  }
+  if (colType === 'number') {
+    return false;
+  }
+  const enText = formatCellValue(translateCellValue(rawText, 'en'));
+  if (enText !== rawText && includesIgnoreCase(enText, queryStd, queryTr)) {
+    return true;
+  }
+  const trText = formatCellValue(translateCellValue(rawText, 'tr'));
+  return trText !== rawText && includesIgnoreCase(trText, queryStd, queryTr);
+}
+
 export default function FeedbackTable({ project, responses = [], formatDateRange }) {
   const { lang, t } = useLang();
 
-  // Interactive toolbar, column visibility, sorting, and pagination state
+  // Interactive toolbar, raw-original toggle, column visibility, sorting & pagination state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchColumn, setSearchColumn] = useState('__all__');
+  const [showOriginal, setShowOriginal] = useState(false);
   const [hiddenColumnKeys, setHiddenColumnKeys] = useState(() => new Set());
   const [isColumnMenuOpen, setIsColumnMenuOpen] = useState(false);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -67,6 +110,24 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
   const visibleColumns = useMemo(
     () => enabledColumns.filter((col) => !hiddenColumnKeys.has(col.key)),
     [enabledColumns, hiddenColumnKeys]
+  );
+
+  // Resolves a column header label respecting `showOriginal` and active `lang`
+  const getDisplayLabel = useCallback(
+    (col) => (showOriginal ? col.label : translateColumnLabel(col, lang)),
+    [showOriginal, lang]
+  );
+
+  // Resolves a cell's displayed string without mutating underlying `extra_data`
+  const getDisplayCellText = useCallback(
+    (rawVal, colType) => {
+      const rawText = formatCellValue(rawVal);
+      if (!rawText || colType === 'number' || showOriginal) {
+        return rawText;
+      }
+      return formatCellValue(translateCellValue(rawText, lang));
+    },
+    [showOriginal, lang]
   );
 
   // Keep search-column selector valid if the project schema changes
@@ -100,38 +161,48 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
     };
   }, [isColumnMenuOpen]);
 
-  // 1. Real-time filtering against selected column or all visible columns + Session
+  // 1. Real-time bilingual filtering against selected column or all visible columns + Session
   const filteredRows = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const trimmedQuery = searchQuery.trim();
     const baseRows = [...responses].reverse();
 
-    if (!query) {
+    if (!trimmedQuery) {
       return baseRows;
     }
 
+    const queryStd = trimmedQuery.toLowerCase();
+    const queryTr = trimmedQuery.toLocaleLowerCase('tr');
+    const selectedColObj = enabledColumns.find(
+      (col) => col.key === effectiveSearchColumn
+    );
+
     return baseRows.filter((row) => {
       if (effectiveSearchColumn === '__session__') {
-        return String(row.sessionTitle ?? '').toLowerCase().includes(query);
+        return includesIgnoreCase(String(row.sessionTitle ?? ''), queryStd, queryTr);
       }
 
       if (effectiveSearchColumn !== '__all__') {
-        const val = formatCellValue(row?.extra_data?.[effectiveSearchColumn]);
-        return val.toLowerCase().includes(query);
+        return matchesBilingualCell(
+          row?.extra_data?.[effectiveSearchColumn],
+          selectedColObj?.type,
+          queryStd,
+          queryTr
+        );
       }
 
       // `__all__`: search across Session + all currently visible columns (fallback to enabled if all hidden)
       const colsToSearch =
         visibleColumns.length > 0 ? visibleColumns : enabledColumns;
-      if (String(row.sessionTitle ?? '').toLowerCase().includes(query)) {
+      if (includesIgnoreCase(String(row.sessionTitle ?? ''), queryStd, queryTr)) {
         return true;
       }
       return colsToSearch.some((col) =>
-        formatCellValue(row?.extra_data?.[col.key]).toLowerCase().includes(query)
+        matchesBilingualCell(row?.extra_data?.[col.key], col.type, queryStd, queryTr)
       );
     });
   }, [responses, searchQuery, effectiveSearchColumn, visibleColumns, enabledColumns]);
 
-  // 2. Column sorting (numeric for `number` columns, case-insensitive alphabetical otherwise)
+  // 2. Column sorting (numeric for `number`, locale-aware `localeCompare(..., lang)` on displayed text otherwise)
   const sortedRows = useMemo(() => {
     if (!sortConfig.key) {
       return filteredRows;
@@ -142,49 +213,61 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
     const isNumeric = matchedCol?.type === 'number';
     const locale = lang === 'tr' ? 'tr' : 'en';
 
-    return [...filteredRows].sort((a, b) => {
+    // Pre-resolve sort keys once per row to avoid repeated translation lookups inside `.sort()`
+    const decorated = filteredRows.map((row) => {
       if (sortConfig.key === '__session__') {
-        const valA = String(a.sessionTitle ?? '');
-        const valB = String(b.sessionTitle ?? '');
-        return valA.localeCompare(valB, locale, { sensitivity: 'base' }) * dirMultiplier;
+        return { row, text: String(row.sessionTitle ?? '').trim(), num: null };
       }
+      const rawVal = row?.extra_data?.[sortConfig.key];
+      const displayStr = getDisplayCellText(rawVal, matchedCol?.type);
+      const parsedNum =
+        isNumeric && displayStr !== ''
+          ? typeof rawVal === 'number'
+            ? rawVal
+            : Number(displayStr)
+          : null;
+      return {
+        row,
+        text: displayStr,
+        num: Number.isFinite(parsedNum) ? parsedNum : null,
+      };
+    });
 
-      const rawA = a?.extra_data?.[sortConfig.key];
-      const rawB = b?.extra_data?.[sortConfig.key];
-      const strA = formatCellValue(rawA);
-      const strB = formatCellValue(rawB);
-
+    decorated.sort((a, b) => {
       // Push empty cells to the bottom regardless of sort direction
-      if (!strA && !strB) {
+      if (!a.text && !b.text) {
         return 0;
       }
-      if (!strA) {
+      if (!a.text) {
         return 1;
       }
-      if (!strB) {
+      if (!b.text) {
         return -1;
       }
 
       if (isNumeric) {
-        const numA = typeof rawA === 'number' ? rawA : Number(strA);
-        const numB = typeof rawB === 'number' ? rawB : Number(strB);
-        const validA = Number.isFinite(numA);
-        const validB = Number.isFinite(numB);
-        if (!validA && !validB) {
+        if (a.num === null && b.num === null) {
           return 0;
         }
-        if (!validA) {
+        if (a.num === null) {
           return 1;
         }
-        if (!validB) {
+        if (b.num === null) {
           return -1;
         }
-        return (numA - numB) * dirMultiplier;
+        return (a.num - b.num) * dirMultiplier;
       }
 
-      return strA.localeCompare(strB, locale, { sensitivity: 'base' }) * dirMultiplier;
+      return (
+        a.text.localeCompare(b.text, locale, {
+          numeric: true,
+          sensitivity: 'base',
+        }) * dirMultiplier
+      );
     });
-  }, [filteredRows, sortConfig, enabledColumns, lang]);
+
+    return decorated.map((item) => item.row);
+  }, [filteredRows, sortConfig, enabledColumns, lang, getDisplayCellText]);
 
   // 3. Pagination slicing (clamped safely to `1..totalPages`)
   const totalFiltered = sortedRows.length;
@@ -297,7 +380,7 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                 <option value="__session__">{t('feedback.sessionCol')}</option>
                 {enabledColumns.map((col) => (
                   <option key={col.key} value={col.key}>
-                    {col.label}
+                    {getDisplayLabel(col)}
                   </option>
                 ))}
               </select>
@@ -346,6 +429,17 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                 </button>
               )}
             </search>
+
+            {/* Show Original toggle button (`aria-pressed`) to inspect untouched raw CSV values */}
+            <button
+              type="button"
+              className="btn data-original-toggle-btn"
+              aria-pressed={showOriginal}
+              onClick={() => setShowOriginal((prev) => !prev)}
+            >
+              <Languages size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>{t('dataTable.showOriginalBtn')}</span>
+            </button>
 
             {/* Columns visibility picker popover */}
             <div className="data-col-picker" ref={colMenuRef}>
@@ -401,7 +495,9 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                             checked={isChecked}
                             onChange={() => handleToggleColumnVisibility(col.key)}
                           />
-                          <span className="data-col-option-label">{col.label}</span>
+                          <span className="data-col-option-label">
+                            {getDisplayLabel(col)}
+                          </span>
                           <span className="font-mono-label data-col-option-type">
                             {t(`modal.colTypes.${col.type}`)}
                           </span>
@@ -453,7 +549,7 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                         ? sortConfig.direction === 'asc'
                           ? 'ascending'
                           : 'descending'
-                        : 'none'
+                        : undefined
                     }
                   >
                     <button
@@ -475,7 +571,7 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                           ? sortConfig.direction === 'asc'
                             ? 'ascending'
                             : 'descending'
-                          : 'none'
+                          : undefined
                       }
                     >
                       <button
@@ -483,7 +579,7 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                         className="data-sort-btn"
                         onClick={() => handleSortToggle(col.key)}
                       >
-                        <span>{col.label}</span>
+                        <span>{getDisplayLabel(col)}</span>
                         {renderSortIcon(col.key)}
                       </button>
                     </th>
@@ -509,7 +605,10 @@ export default function FeedbackTable({ project, responses = [], formatDateRange
                       </th>
 
                       {visibleColumns.map((col) => {
-                        const text = formatCellValue(row?.extra_data?.[col.key]);
+                        const text = getDisplayCellText(
+                          row?.extra_data?.[col.key],
+                          col.type
+                        );
                         const cellClass =
                           col.type === 'number'
                             ? 'spreadsheet-cell cell-numeric tabular-nums'
