@@ -1,0 +1,764 @@
+/* ==========================================================================
+   buddy.css — Phase 8 Buddy Matching Workspace & Cohort Management Styles
+   Styles `BuddyMatcherPage.jsx`, `CohortHeader.jsx`, and `NewCohortModal.jsx`
+   inside `@layer components` using `tokens.css` custom properties exclusively
+   so Light/Dark themes and custom color palettes apply automatically.
+   ========================================================================== */
+
+@layer components {
+  .buddy-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ------------------------------------------------------------------------
+     CohortHeader — Full-Bleed Top Bar & Cohort Controls
+     ------------------------------------------------------------------------ */
+  .buddy-header {
+    background-color: var(--bg-surface);
+    padding-block: clamp(1.35rem, 2.8vw, 2rem);
+    transition: var(--transition-theme);
+  }
+
+  .buddy-header-inner {
+    inline-size: 100%;
+    max-inline-size: var(--page-max-width);
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.125rem 1.5rem;
+  }
+
+  .buddy-header-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 46rem;
+  }
+
+  .buddy-header-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    line-height: 1;
+  }
+
+  .buddy-semester-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-secondary);
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--ink-muted);
+    }
+
+    & > span {
+      line-height: 1;
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
+  .buddy-header-title {
+    font-size: clamp(1.65rem, 1.35rem + 1.25vw, 2.25rem);
+    line-height: 1.14;
+    color: var(--ink-primary);
+  }
+
+  .buddy-header-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.45;
+    color: var(--ink-secondary);
+    max-inline-size: 60ch;
+  }
+
+  /* Right toolbar cluster: Cohort Select + Status Pill + New Cohort + Delete */
+  .buddy-header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-cohort-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .buddy-cohort-select {
+    appearance: none;
+    min-block-size: 2.35rem;
+    inline-size: min(17.5rem, calc(100dvw - 2 * var(--page-gutter)));
+    padding-block: 0.45rem;
+    padding-inline: 0.85rem 2.15rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-control);
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: var(--transition-theme);
+
+    &:hover {
+      background-color: var(--bg-hover);
+    }
+  }
+
+  .buddy-cohort-select-chevron {
+    position: absolute;
+    inset-inline-end: 0.7rem;
+    pointer-events: none;
+    color: var(--ink-muted);
+    display: block;
+  }
+
+  /* Progressive enhancement: custom select picker on fine-pointer desktop browsers */
+  @media (hover: hover) and (pointer: fine) {
+    @supports (appearance: base-select) {
+      .buddy-cohort-select,
+      .buddy-cohort-select::picker(select) {
+        appearance: base-select;
+      }
+
+      .buddy-cohort-select {
+        padding-inline: 0.85rem;
+      }
+
+      .buddy-cohort-select::picker(select) {
+        margin-block-start: 0.35rem;
+        padding: 0.35rem;
+        border-radius: var(--radius-bento);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-elevated);
+        color: var(--ink-primary);
+        box-shadow: var(--shadow-popover);
+      }
+
+      .buddy-cohort-select::picker-icon {
+        color: var(--ink-muted);
+      }
+
+      .buddy-cohort-select option {
+        padding-block: 0.45rem;
+        padding-inline: 0.6rem;
+        border-radius: var(--radius-control);
+        font-size: 0.875rem;
+        color: var(--ink-primary);
+        cursor: pointer;
+
+        &:hover {
+          background-color: var(--bg-hover);
+        }
+      }
+
+      .buddy-cohort-select option::checkmark {
+        color: var(--accent-primary-ink);
+      }
+
+      .buddy-cohort-select-chevron {
+        display: none;
+      }
+    }
+  }
+
+  /* Interactive Cohort Status Pill (`active` | `draft` | `archived`) */
+  .buddy-status-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-subtle);
+    color: var(--ink-secondary);
+    line-height: 1;
+    transition: var(--transition-theme);
+
+    &.status-active {
+      color: var(--status-active);
+      background-color: var(--status-active-bg);
+      border-color: var(--status-active-border);
+    }
+
+    &.status-draft {
+      color: var(--status-warning);
+      background-color: var(--status-warning-bg);
+      border-color: var(--status-warning-border);
+    }
+
+    &.status-archived {
+      color: var(--status-inactive);
+      background-color: var(--status-inactive-bg);
+      border-color: var(--status-inactive-border);
+    }
+
+    &:hover {
+      border-color: var(--border-strong);
+    }
+
+    &:focus-within {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .buddy-status-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-block-size: 2.25rem;
+    padding-block: 0.35rem;
+    padding-inline: 0.7rem 0.55rem;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &[aria-expanded="true"] .buddy-status-chevron {
+      transform: rotate(180deg);
+    }
+  }
+
+  .buddy-status-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-micro);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-status-chevron {
+    opacity: 0.8;
+    transition: transform 150ms ease;
+  }
+
+  .buddy-status-menu {
+    position: absolute;
+    inset-block-start: calc(100% + 0.45rem);
+    inset-inline-end: 0;
+    z-index: 50;
+    min-inline-size: 10.5rem;
+    padding: 0.35rem;
+    box-shadow: var(--shadow-popover);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .buddy-status-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-block-size: 2.1rem;
+    padding-block: 0.4rem;
+    padding-inline: 0.6rem;
+    border-radius: var(--radius-control);
+    color: var(--ink-secondary);
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-align: start;
+    line-height: 1;
+    transition: var(--transition-theme);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &:hover {
+      background-color: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+
+    &.is-selected {
+      background-color: var(--bg-inset);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+  }
+
+  .buddy-status-option-check {
+    margin-inline-start: auto;
+    color: var(--accent-primary-ink);
+  }
+
+  .buddy-new-cohort-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    font-weight: 600;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-btn-label {
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-delete-cohort-btn {
+    min-inline-size: 2.35rem;
+    min-block-size: 2.35rem;
+    padding: 0.45rem;
+    color: var(--ink-muted);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: var(--status-danger-bg);
+      border-color: var(--status-danger-border);
+      color: var(--status-danger);
+    }
+  }
+
+  /* Inset summary card inside the Delete Cohort confirmation modal */
+  .buddy-delete-summary {
+    padding: 0.95rem 1.05rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .buddy-delete-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .buddy-delete-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Main Workspace Container & 0-Cohort Empty State
+     ------------------------------------------------------------------------ */
+  .buddy-content {
+    inline-size: 100%;
+    max-inline-size: var(--page-max-width);
+    margin-inline: auto;
+    padding-block: clamp(1.25rem, 3vw, 2.25rem) 3rem;
+    padding-inline: var(--page-gutter);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .buddy-empty-card {
+    padding: clamp(2.25rem, 4vw, 3.25rem) clamp(1.25rem, 3vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.75rem;
+  }
+
+  .buddy-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--accent-primary-border);
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary-ink);
+    margin-block-end: 0.15rem;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-empty-title {
+    font-size: clamp(1.4rem, 1.2rem + 0.75vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--ink-primary);
+  }
+
+  .buddy-empty-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    max-inline-size: 52ch;
+  }
+
+  .buddy-empty-cta {
+    margin-block-start: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding-inline: 1.15rem;
+    font-weight: 600;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     4-Tile Cohort KPI Strip
+     1 col < 640px, 2x2 on tablet (640px–1023px), 4 cols on desktop (>= 1024px)
+     ------------------------------------------------------------------------ */
+  .buddy-kpi-strip {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .buddy-kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .buddy-kpi-strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .buddy-kpi-tile {
+    padding: 1.2rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.55rem;
+    min-inline-size: 0;
+
+    &.is-matched {
+      border-color: var(--status-positive-border);
+
+      & .buddy-kpi-icon {
+        background-color: var(--status-positive-bg);
+        border-color: var(--status-positive-border);
+        color: var(--status-positive);
+      }
+
+      & .buddy-kpi-value {
+        color: var(--status-positive);
+      }
+    }
+  }
+
+  .buddy-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .buddy-kpi-label {
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .buddy-kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-kpi-value {
+    font-size: clamp(1.85rem, 1.5rem + 0.9vw, 2.35rem);
+    font-weight: 500;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+
+  .buddy-kpi-hint {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--ink-muted);
+  }
+
+  /* ------------------------------------------------------------------------
+     2-Step Workspace Placeholder Shell (Steps 8.2 & 8.3–8.4)
+     ------------------------------------------------------------------------ */
+  .buddy-steps-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.125rem;
+  }
+
+  @media (min-width: 56rem) {
+    .buddy-steps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: auto 1fr auto;
+    }
+  }
+
+  .buddy-step-card {
+    padding: 1.35rem 1.45rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.15rem;
+    min-inline-size: 0;
+
+    @media (min-width: 56rem) {
+      grid-row: span 3;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-rows: subgrid;
+      row-gap: 1.15rem;
+    }
+  }
+
+  .buddy-step-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .buddy-step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--accent-primary-border);
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-step-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-step-title {
+    font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.45rem);
+    line-height: 1.22;
+    color: var(--ink-primary);
+  }
+
+  .buddy-step-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+  }
+
+  /* Step 1 inset CSV slot readiness preview */
+  .buddy-step-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: var(--radius-control);
+    border: 1px dashed var(--border-strong);
+    background-color: var(--bg-inset);
+  }
+
+  .buddy-slot-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .buddy-slot-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--accent-primary-ink);
+    }
+  }
+
+  .buddy-slot-badge {
+    padding-block: 0.2rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-muted);
+    font-size: 0.6875rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Step 2 inset saved compatibility weights preview */
+  .buddy-weights-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+  }
+
+  .buddy-weights-heading {
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+    line-height: 1;
+  }
+
+  .buddy-weight-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .buddy-weight-chip {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.275rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-size: 0.7rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Coarse-pointer touch target sizing & mobile stack adjustments */
+  @media (max-width: 39.99rem) {
+    .buddy-header-controls {
+      inline-size: 100%;
+    }
+
+    .buddy-cohort-select-wrap {
+      flex: 1 1 100%;
+    }
+
+    .buddy-cohort-select {
+      inline-size: 100%;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .buddy-cohort-select,
+    .buddy-status-trigger,
+    .buddy-status-option,
+    .buddy-delete-cohort-btn {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      .buddy-header,
+      .buddy-cohort-select,
+      .buddy-status-pill,
+      .buddy-status-chevron,
+      .buddy-status-option
+    ) {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .buddy-cohort-select,
+    .buddy-status-pill,
+    .buddy-status-menu,
+    .buddy-kpi-tile,
+    .buddy-step-card,
+    .buddy-step-slots,
+    .buddy-weights-preview,
+    .buddy-weight-chip,
+    .buddy-delete-summary {
+      border-color: CanvasText;
+    }
+
+    .buddy-status-option.is-selected {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

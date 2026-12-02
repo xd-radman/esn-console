@@ -6,7 +6,7 @@
  *    a role-gated `Team & Permissions` modal trigger (`manage_roles`).
  * 2. Active Workspaces Bento Grid: Clickable cards for every permitted module
  *    from `getAccessibleModules(hasPermission)` with live Supabase counts on
- *    Survey & ML Analytics and Phase 8 readiness status on Buddy Matching.
+ *    both Survey & ML Analytics and Buddy Matching (`buddy_cohorts` & `buddy_matches`).
  * 3. Upcoming Suite Modules Strip: Compact 3-column hairline preview tiles for
  *    planned `comingSoon` modules (`Treasury & Budgets`, `Event Logistics`,
  *    `CM Recap Studio`).
@@ -23,9 +23,9 @@ import {
   LayoutGrid,
   Shield,
   ShieldCheck,
-  Sparkles,
   User,
 } from 'lucide-react';
+import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useLang } from '../context/LangContext.jsx';
@@ -51,19 +51,65 @@ export default function SuiteHomePage() {
   // Controls the portaled `Team & Permissions` dialog opened from the hero bar
   const [isTeamOpen, setIsTeamOpen] = useState(false);
 
+  // Live Supabase counts (`buddy_cohorts` & `buddy_matches`) for the Buddy Matcher card
+  const [buddyStats, setBuddyStats] = useState({
+    cohortsCount: 0,
+    matchesCount: 0,
+  });
+
   const activeHeadingId = useId();
   const upcomingHeadingId = useId();
 
   const canManageRoles = hasPermission('manage_roles');
+  const canManageBuddies = hasPermission('manage_buddy_matching');
   const hasElevatedAccess =
-    hasPermission('manage_projects') ||
-    hasPermission('manage_buddy_matching') ||
-    canManageRoles;
+    hasPermission('manage_projects') || canManageBuddies || canManageRoles;
 
   // Keep browser tab title synchronized with active language on `/`
   useEffect(() => {
     document.title = t('suite.pageTitle');
   }, [t]);
+
+  // Query live `buddy_cohorts` and `buddy_matches` totals for permitted coordinators
+  useEffect(() => {
+    if (!supabase || !canManageBuddies) {
+      return undefined;
+    }
+
+    let isActive = true;
+
+    async function fetchBuddyTotals() {
+      try {
+        const [cohortsRes, matchesRes] = await Promise.all([
+          supabase
+            .from('buddy_cohorts')
+            .select('id', { count: 'exact', head: true }),
+          supabase
+            .from('buddy_matches')
+            .select('id', { count: 'exact', head: true }),
+        ]);
+
+        if (!isActive) {
+          return;
+        }
+
+        setBuddyStats({
+          cohortsCount: cohortsRes.error ? 0 : (cohortsRes.count ?? 0),
+          matchesCount: matchesRes.error ? 0 : (matchesRes.count ?? 0),
+        });
+      } catch {
+        if (isActive) {
+          setBuddyStats({ cohortsCount: 0, matchesCount: 0 });
+        }
+      }
+    }
+
+    fetchBuddyTotals();
+
+    return () => {
+      isActive = false;
+    };
+  }, [canManageBuddies]);
 
   // Resolve permitted active modules and planned `comingSoon` modules from registry
   const accessibleModules = useMemo(
@@ -336,20 +382,17 @@ export default function SuiteHomePage() {
                           <dt className="suite-metric-label">
                             {t('suite.metrics.cohorts')}
                           </dt>
-                          <dd className="suite-metric-value">0</dd>
+                          <dd className="suite-metric-value">
+                            {buddyStats.cohortsCount}
+                          </dd>
                         </div>
 
                         <div className="suite-metric">
                           <dt className="suite-metric-label">
-                            {t('suite.metrics.status')}
+                            {t('suite.metrics.matches')}
                           </dt>
-                          <dd className="suite-metric-ready">
-                            <Sparkles
-                              size={13}
-                              strokeWidth={1.5}
-                              aria-hidden="true"
-                            />
-                            <span>{t('suite.metrics.readyForSetup')}</span>
+                          <dd className="suite-metric-value">
+                            {buddyStats.matchesCount}
                           </dd>
                         </div>
                       </dl>
