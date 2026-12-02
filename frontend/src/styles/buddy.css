@@ -1,8 +1,8 @@
 /* ==========================================================================
-   buddy.css — Phase 8 Buddy Matching Workspace & Cohort Management Styles
-   Styles `BuddyMatcherPage.jsx`, `CohortHeader.jsx`, and `NewCohortModal.jsx`
-   inside `@layer components` using `tokens.css` custom properties exclusively
-   so Light/Dark themes and custom color palettes apply automatically.
+   buddy.css — Phase 8 Buddy Matching Workspace, CSV Uploader & Roster Styles
+   Styles `BuddyMatcherPage.jsx`, `CohortHeader.jsx`, `NewCohortModal.jsx`,
+   and `DualCsvUploader.jsx` inside `@layer components` using `tokens.css`
+   custom properties exclusively so Light/Dark themes apply automatically.
    ========================================================================== */
 
 @layer components {
@@ -739,6 +739,991 @@
       .buddy-status-chevron,
       .buddy-status-option
     ) {
+    transition: none;
+    }
+  }
+
+  /* Standalone Step 2 placeholder shell when Step 1 is live */
+  .buddy-step-card.buddy-step2-shell {
+    display: flex;
+    grid-row: auto;
+  }
+
+  /* ------------------------------------------------------------------------
+     Step 8.2 — DualCsvUploader (2-Column Upload Cards, Mapper & Preview)
+     ------------------------------------------------------------------------ */
+  .buddy-uploader-section {
+    min-inline-size: 0;
+  }
+
+  .buddy-uploader-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.125rem;
+    align-items: start;
+  }
+
+  @media (min-width: 58rem) {
+    .buddy-uploader-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .buddy-upload-card {
+    padding: 1.35rem 1.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-upload-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .buddy-upload-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-upload-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--accent-primary-border);
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
+
+    &.is-local {
+      border-color: var(--status-active-border);
+      background-color: var(--status-active-bg);
+      color: var(--status-active);
+    }
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-upload-kicker-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-saved-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.225rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-secondary);
+    font-size: 0.6875rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-clear-trigger {
+    min-block-size: 2rem;
+    padding-block: 0.3rem;
+    padding-inline: 0.65rem;
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+
+    &:hover:not(:disabled) {
+      border-color: var(--status-danger-border);
+      background-color: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+  }
+
+  /* Inline Clear Roster confirmation bar */
+  .buddy-clear-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--status-danger-border);
+    background-color: var(--status-danger-bg);
+  }
+
+  .buddy-clear-prompt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--status-danger);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-clear-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-upload-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-upload-title {
+    font-size: clamp(1.25rem, 1.1rem + 0.35vw, 1.42rem);
+    line-height: 1.22;
+    color: var(--ink-primary);
+  }
+
+  .buddy-upload-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.48;
+    color: var(--ink-secondary);
+  }
+
+  /* Empty Drag-and-Drop CSV Zone */
+  .buddy-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.55rem;
+    padding: 1.55rem 1.15rem;
+    border-radius: var(--radius-control);
+    border: 1px dashed var(--border-strong);
+    background-color: var(--bg-inset);
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease;
+
+    &.is-dragover {
+      border-style: solid;
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+    }
+  }
+
+  .buddy-dropzone-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--accent-primary-ink);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-dropzone-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .buddy-dropzone-hint {
+    font-size: 0.8125rem;
+    line-height: 1.42;
+    color: var(--ink-muted);
+    max-inline-size: 36ch;
+  }
+
+  .buddy-dropzone-btn {
+    margin-block-start: 0.3rem;
+    cursor: pointer;
+    background-color: var(--bg-elevated);
+  }
+
+  /* Staged CSV Form, File Bar & Column Mapper */
+  .buddy-staged-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-staged-filebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--accent-primary-border);
+    background-color: var(--accent-primary-soft);
+
+    &.is-dragover {
+      border-color: var(--accent-primary);
+    }
+  }
+
+  .buddy-staged-fileinfo {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-inline-size: 0;
+    flex: 1 1 12rem;
+  }
+
+  .buddy-staged-fileicon {
+    flex-shrink: 0;
+    color: var(--accent-primary-ink);
+  }
+
+  .buddy-staged-filetext {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-staged-filename {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .buddy-staged-filemeta {
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  .buddy-staged-fileactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .buddy-compact-btn {
+    min-block-size: 1.95rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.6rem;
+    font-size: 0.78rem;
+    cursor: pointer;
+    background-color: var(--bg-elevated);
+  }
+
+  /* Flexible Column Mapper Fieldset & Grid */
+  .buddy-mapper-fieldset,
+  .buddy-import-fieldset {
+    margin: 0;
+    padding: 0.85rem 0.95rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    min-inline-size: 0;
+  }
+
+  .buddy-mapper-legend {
+    padding-inline: 0.3rem;
+    font-size: 0.7rem;
+    color: var(--ink-secondary);
+    line-height: 1;
+  }
+
+  .buddy-mapper-hint {
+    margin-block-end: 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+
+  .buddy-mapper-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.7rem 0.85rem;
+  }
+
+  @media (min-width: 34rem) {
+    .buddy-mapper-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .buddy-mapper-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-mapper-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    line-height: 1.25;
+  }
+
+  .buddy-required-pill {
+    padding-block: 0.14rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--accent-primary-border);
+    background-color: var(--accent-primary-soft);
+    color: var(--accent-primary-ink);
+    font-size: 0.625rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-mapper-select {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    padding-block: 0.375rem;
+    padding-inline: 0.6rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.3;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--accent-primary-border);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-color: var(--accent-primary);
+    }
+
+    &.is-invalid {
+      border-color: var(--status-warning-border);
+      background-color: var(--status-warning-bg);
+    }
+  }
+
+  /* Live Preview Summary & Amber Warning Badges */
+  .buddy-preview-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+  }
+
+  .buddy-preview-heading {
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+    line-height: 1;
+  }
+
+  .buddy-preview-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-preview-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-block: 0.28rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-secondary);
+    font-size: 0.7rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &.is-positive {
+      border-color: var(--status-positive-border);
+      background-color: var(--status-positive-bg);
+      color: var(--status-positive);
+    }
+
+    &.is-accent {
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+      color: var(--accent-primary-ink);
+    }
+
+    &.is-warning {
+      border-color: var(--status-warning-border);
+      background-color: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+  }
+
+  .buddy-inline-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-block-start: 0.15rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--status-warning);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  /* Import Mode Radio Cards (Replace vs Append) */
+  .buddy-import-modes {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+    margin-block-start: 0.35rem;
+  }
+
+  @media (min-width: 34rem) {
+    .buddy-import-modes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .buddy-mode-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease;
+
+    &.is-selected {
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+    }
+
+    & > input[type='radio'] {
+      margin-block-start: 0.18rem;
+      inline-size: 1rem;
+      block-size: 1rem;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+  }
+
+  .buddy-mode-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    cursor: pointer;
+    min-inline-size: 0;
+  }
+
+  .buddy-mode-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    line-height: 1.25;
+  }
+
+  .buddy-mode-hint {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+
+  .buddy-upload-footer {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .buddy-save-btn {
+    inline-size: 100%;
+    justify-content: center;
+  }
+
+  @media (min-width: 34rem) {
+    .buddy-save-btn {
+      inline-size: auto;
+      min-inline-size: 12.5rem;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Collapsible "Imported Roster Preview" Swiss Table
+     ------------------------------------------------------------------------ */
+  .buddy-roster-card {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .buddy-roster-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    padding: 1.15rem 1.45rem;
+  }
+
+  .buddy-roster-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-roster-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-roster-headings {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-roster-kicker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-roster-title {
+    font-size: clamp(1.15rem, 1.05rem + 0.3vw, 1.32rem);
+    line-height: 1.22;
+    color: var(--ink-primary);
+  }
+
+  .buddy-roster-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  /* Segmented `Incoming | Local` radio filter pill */
+  .buddy-roster-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+  }
+
+  .buddy-filter-pill-option {
+    position: relative;
+    display: inline-flex;
+
+    & > input[type='radio'] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    & > label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding-block: 0.38rem;
+      padding-inline: 0.68rem;
+      border-radius: calc(var(--radius-control) - 2px);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background-color 140ms ease,
+        color 140ms ease;
+
+      & > svg {
+        flex-shrink: 0;
+        display: block;
+      }
+    }
+
+    & > input[type='radio']:checked + label {
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    & > input[type='radio']:focus-visible + label {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .buddy-roster-toggle {
+    min-block-size: 2.2rem;
+    padding-inline: 0.75rem;
+    font-size: 0.84rem;
+  }
+
+  .buddy-roster-body {
+    padding: 1rem 1.45rem 1.3rem;
+  }
+
+  .buddy-roster-empty {
+    padding: 1.15rem 1rem;
+    border-radius: var(--radius-control);
+    border: 1px dashed var(--border-strong);
+    background-color: var(--bg-inset);
+    text-align: center;
+    font-size: var(--text-secondary);
+    color: var(--ink-muted);
+  }
+
+  /* Scrollable & Container-Query Adaptive Swiss Table */
+  .buddy-roster-table-wrap {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(28rem, 68vh);
+    container-type: inline-size;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .buddy-roster-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+
+    & thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    & thead th {
+      padding: 0.65rem 0.85rem;
+      background-color: var(--bg-subtle);
+      border-block-end: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: start;
+      color: var(--ink-muted);
+      white-space: nowrap;
+
+      &.is-numeric {
+        text-align: end;
+      }
+    }
+
+    & tbody th,
+    & tbody td {
+      padding: 0.7rem 0.85rem;
+      border-block-end: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      color: var(--ink-primary);
+    }
+
+    & tbody tr:last-child th,
+    & tbody tr:last-child td {
+      border-block-end: none;
+    }
+
+    /* Sticky row header on desktop horizontal scroll */
+    & tbody th[scope='row'] {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background-color: var(--bg-elevated);
+      text-align: start;
+      font-weight: 600;
+      white-space: nowrap;
+      border-inline-end: 1px solid var(--border-subtle);
+    }
+
+    & tbody tr:hover th[scope='row'],
+    & tbody tr:hover td {
+      background-color: var(--bg-surface);
+    }
+  }
+
+  .buddy-cell-name {
+    display: table-cell;
+  }
+
+  .buddy-participant-name {
+    display: block;
+    font-weight: 600;
+    color: var(--ink-primary);
+    line-height: 1.3;
+  }
+
+  .buddy-participant-sub {
+    display: block;
+    margin-block-start: 0.15rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .buddy-contact-value {
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .buddy-missing-contact-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding-block: 0.22rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--status-warning-border);
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-cell-faculty {
+    min-inline-size: 9rem;
+    color: var(--ink-secondary);
+  }
+
+  .buddy-cell-muted {
+    color: var(--ink-faint);
+  }
+
+  .buddy-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    min-inline-size: 9rem;
+  }
+
+  .buddy-table-chip {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.18rem;
+    padding-inline: 0.45rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-secondary);
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: nowrap;
+
+    &.is-lang {
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+      color: var(--accent-primary-ink);
+      font-size: 0.6875rem;
+    }
+  }
+
+  .buddy-cell-capacity {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .buddy-capacity-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.2rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-primary);
+    font-size: 0.7rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Container-query stacked mobile layout (zero horizontal page overflow) */
+  @container (width < 42rem) {
+    .buddy-roster-table,
+    .buddy-roster-table thead,
+    .buddy-roster-table tbody,
+    .buddy-roster-table tr,
+    .buddy-roster-table th,
+    .buddy-roster-table td {
+      display: block;
+    }
+
+    .buddy-roster-table thead {
+      display: none;
+    }
+
+    .buddy-roster-table tbody tr {
+      margin: 0.65rem;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .buddy-roster-table tbody th[scope='row'] {
+      position: sticky;
+      inset-block-start: 0;
+      inset-inline-start: auto;
+      z-index: 2;
+      background-color: var(--bg-subtle);
+      border-inline-end: none;
+      border-block-end: 1px solid var(--border-hairline);
+      white-space: normal;
+    }
+
+    .buddy-roster-table tbody td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      padding: 0.55rem 0.8rem;
+      text-align: start;
+    }
+
+    .buddy-roster-table tbody td::before {
+      content: attr(data-label) ': ';
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .buddy-cell-faculty,
+    .buddy-tag-list {
+      min-inline-size: 0;
+    }
+  }
+
+  /* Coarse-pointer touch target sizing & mobile stack adjustments */
+  @media (max-width: 39.99rem) {
+    .buddy-header-controls {
+      inline-size: 100%;
+    }
+
+    .buddy-cohort-select-wrap {
+      flex: 1 1 100%;
+    }
+
+    .buddy-cohort-select {
+      inline-size: 100%;
+    }
+
+    .buddy-upload-card,
+    .buddy-roster-header,
+    .buddy-roster-body {
+      padding-inline: 1rem;
+    }
+
+    .buddy-roster-controls {
+      inline-size: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .buddy-cohort-select,
+    .buddy-status-trigger,
+    .buddy-status-option,
+    .buddy-delete-cohort-btn,
+    .buddy-mapper-select,
+    .buddy-dropzone-btn,
+    .buddy-roster-toggle,
+    .buddy-filter-pill-option > label {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      .buddy-dropzone,
+      .buddy-mode-option,
+      .buddy-filter-pill-option > label
+    ) {
       transition: none;
     }
   }
@@ -752,11 +1737,24 @@
     .buddy-step-slots,
     .buddy-weights-preview,
     .buddy-weight-chip,
-    .buddy-delete-summary {
+    .buddy-delete-summary,
+    .buddy-upload-card,
+    .buddy-dropzone,
+    .buddy-mapper-fieldset,
+    .buddy-import-fieldset,
+    .buddy-mapper-select,
+    .buddy-preview-pill,
+    .buddy-mode-option,
+    .buddy-roster-card,
+    .buddy-roster-table-wrap,
+    .buddy-missing-contact-pill,
+    .buddy-table-chip {
       border-color: CanvasText;
     }
 
-    .buddy-status-option.is-selected {
+    .buddy-status-option.is-selected,
+    .buddy-mode-option.is-selected,
+    .buddy-filter-pill-option > input[type='radio']:checked + label {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }

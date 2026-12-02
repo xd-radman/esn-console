@@ -1,27 +1,32 @@
 /**
- * BuddyMatcherPage.jsx — Phase 8.1 Cohort Management Workspace (`/buddy-matcher`)
+ * BuddyMatcherPage.jsx — Phase 8.1–8.2 Cohort & Participant Workspace (`/buddy-matcher`)
  * Protected by `manage_buddy_matching` (redirecting unauthorized visitors to `/`).
  * Connects live to Supabase (`buddy_cohorts`, `buddy_participants`, `buddy_matches`):
  * - Renders `<CohortHeader />` for cohort switching, live status updates, creation,
  *   and confirmed cascade deletion.
  * - Renders a Swiss × Bento empty state when 0 cohorts exist (`+ Create First Cohort`).
- * - When a cohort is selected, renders a live 4-Tile KPI Strip (Incoming Students,
- *   Local Buddies, Total Buddy Capacity, Matched Pairs) above the 2-Step Workspace
- *   Placeholder Shell preparing Steps 8.2–8.4.
+ * - When a cohort is selected, renders:
+ *   1. Live 4-Tile KPI Strip (Incoming Students, Local Buddies, Total Buddy Capacity, Matched Pairs).
+ *   2. `<DualCsvUploader />` for Incoming & Local CSV ingestion and flexible column mapping.
+ *   3. Collapsible "Imported Roster Preview" Swiss table (`Incoming | Local` filter pill)
+ *      highlighting missing contacts and displaying faculty, languages, interests, and capacity.
+ *   4. Step 2 Placeholder Shell preparing the Step 8.3–8.4 Compatibility Engine & Match Board.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import {
   AlertCircle,
-  FileSpreadsheet,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Globe,
   HeartHandshake,
   Layers,
   LoaderCircle,
   Plus,
   SlidersHorizontal,
-  Upload,
+  Table2,
   Users,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
@@ -29,6 +34,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useLang } from '../../context/LangContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import CohortHeader from '../../components/buddy/CohortHeader.jsx';
+import DualCsvUploader from '../../components/buddy/DualCsvUploader.jsx';
 import NewCohortModal, {
   DEFAULT_COHORT_WEIGHTS,
 } from '../../components/buddy/modals/NewCohortModal.jsx';
@@ -40,6 +46,12 @@ export default function BuddyMatcherPage() {
 
   const canManageBuddies = hasPermission('manage_buddy_matching');
 
+  // Unique IDs for collapsible roster panel & scrollable table region accessibility
+  const rosterPanelId = useId();
+  const rosterCaptionId = useId();
+  const filterIncomingId = useId();
+  const filterLocalId = useId();
+
   // Cohort list ordered by `created_at desc` and currently selected cohort ID
   const [cohorts, setCohorts] = useState([]);
   const [selectedCohortId, setSelectedCohortId] = useState(null);
@@ -48,14 +60,16 @@ export default function BuddyMatcherPage() {
   );
   const [loadError, setLoadError] = useState(null);
 
-  // Scoped live participant & match statistics for the active cohort
-  const [statsState, setStatsState] = useState({
+  // Scoped live `buddy_participants` rows & `buddy_matches` count for the active cohort
+  const [cohortData, setCohortData] = useState({
     cohortId: null,
-    incoming: 0,
-    local: 0,
-    capacity: 0,
+    participants: [],
     matched: 0,
   });
+
+  // Collapsible Imported Roster Preview panel & role filter pill (`incoming` | `local`)
+  const [isRosterOpen, setIsRosterOpen] = useState(true);
+  const [rosterRoleFilter, setRosterRoleFilter] = useState(null);
 
   // Modal & async mutation states
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
@@ -139,7 +153,29 @@ export default function BuddyMatcherPage() {
 
   const activeCohortId = selectedCohort?.id ?? null;
 
-  // Fetch live `buddy_participants` & `buddy_matches` counts whenever the selected cohort changes
+  // Reusable query returning full `buddy_participants` rows & `buddy_matches` count
+  const fetchCohortSnapshot = useCallback(async (targetCohortId) => {
+    const [participantsRes, matchesRes] = await Promise.all([
+      supabase
+        .from('buddy_participants')
+        .select('*')
+        .eq('cohort_id', targetCohortId)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('buddy_matches')
+        .select('id', { count: 'exact', head: true })
+        .eq('cohort_id', targetCohortId),
+    ]);
+
+    return {
+      participants: Array.isArray(participantsRes.data)
+        ? participantsRes.data
+        : [],
+      matched: matchesRes.error ? 0 : (matchesRes.count ?? 0),
+    };
+  }, []);
+
+  // Fetch participants & match counts whenever the selected cohort changes
   useEffect(() => {
     if (!supabase || !activeCohortId || !canManageBuddies) {
       return undefined;
@@ -147,77 +183,104 @@ export default function BuddyMatcherPage() {
 
     let isActive = true;
 
-    async function fetchCohortStats() {
+    async function syncActiveCohort() {
       try {
-        const [participantsRes, matchesRes] = await Promise.all([
-          supabase
-            .from('buddy_participants')
-            .select('id, role, max_capacity')
-            .eq('cohort_id', activeCohortId),
-          supabase
-            .from('buddy_matches')
-            .select('id', { count: 'exact', head: true })
-            .eq('cohort_id', activeCohortId),
-        ]);
-
-        if (!isActive) {
-          return;
+        const snapshot = await fetchCohortSnapshot(activeCohortId);
+        if (isActive) {
+          setCohortData({ cohortId: activeCohortId, ...snapshot });
         }
-
-        const participantRows = Array.isArray(participantsRes.data)
-          ? participantsRes.data
-          : [];
-
-        let incomingCount = 0;
-        let localCount = 0;
-        let totalCapacity = 0;
-
-        for (const row of participantRows) {
-          if (row.role === 'incoming') {
-            incomingCount += 1;
-          } else if (row.role === 'local') {
-            localCount += 1;
-            const cap = Number(row.max_capacity);
-            totalCapacity += Number.isFinite(cap) && cap > 0 ? cap : 1;
-          }
-        }
-
-        const matchedCount = matchesRes.error ? 0 : (matchesRes.count ?? 0);
-
-        setStatsState({
-          cohortId: activeCohortId,
-          incoming: incomingCount,
-          local: localCount,
-          capacity: totalCapacity,
-          matched: matchedCount,
-        });
       } catch (error) {
-        if (!isActive) {
-          return;
+        if (isActive) {
+          console.error(
+            '[ESN Console] Failed to fetch cohort participants & matches:',
+            error
+          );
+          setCohortData({
+            cohortId: activeCohortId,
+            participants: [],
+            matched: 0,
+          });
         }
-        console.error('[ESN Console] Failed to fetch cohort KPI counts:', error);
-        setStatsState({
-          cohortId: activeCohortId,
-          incoming: 0,
-          local: 0,
-          capacity: 0,
-          matched: 0,
-        });
       }
     }
 
-    fetchCohortStats();
+    syncActiveCohort();
 
     return () => {
       isActive = false;
     };
-  }, [activeCohortId, canManageBuddies]);
+  }, [activeCohortId, canManageBuddies, fetchCohortSnapshot]);
 
-  // Expose stats matching the currently selected cohort (defaulting cleanly to 0)
-  const activeStats =
-    statsState.cohortId === activeCohortId
-      ? statsState
-      : { incoming: 0, local: 0, capacity: 0, matched: 0 };
+  // Callback passed to `<DualCsvUploader />` so KPIs & Roster Preview refresh instantaneously
+  const handleParticipantsUpdated = useCallback(async () => {
+    if (!supabase || !activeCohortId || !canManageBuddies) {
+      return;
+    }
+
+    try {
+      const snapshot = await fetchCohortSnapshot(activeCohortId);
+      setCohortData({ cohortId: activeCohortId, ...snapshot });
+    } catch (error) {
+      console.error(
+        '[ESN Console] Failed to refresh cohort participants & matches:',
+        error
+      );
+    }
+  }, [activeCohortId, canManageBuddies, fetchCohortSnapshot]);
+
+  // Partition active cohort participants by role (`incoming` vs `local`)
+  const activeParticipants = useMemo(
+    () =>
+      cohortData.cohortId === activeCohortId ? cohortData.participants : [],
+    [activeCohortId, cohortData]
+  );
+
+  const incomingParticipants = useMemo(
+    () => activeParticipants.filter((row) => row.role === 'incoming'),
+    [activeParticipants]
+  );
+
+  const localParticipants = useMemo(
+    () => activeParticipants.filter((row) => row.role === 'local'),
+    [activeParticipants]
+  );
+
+  // Compute live 4-Tile KPI summary values directly from fetched rows
+  const activeStats = useMemo(() => {
+    const capacity = localParticipants.reduce((sum, row) => {
+      const cap = Number(row.max_capacity);
+      return sum + (Number.isFinite(cap) && cap > 0 ? cap : 1);
+    }, 0);
+
+    return {
+      incoming: incomingParticipants.length,
+      local: localParticipants.length,
+      capacity,
+      matched: cohortData.cohortId === activeCohortId ? cohortData.matched : 0,
+    };
+  }, [
+    activeCohortId,
+    cohortData.cohortId,
+    cohortData.matched,
+    incomingParticipants.length,
+    localParticipants,
+  ]);
+
+  // Smart default filter: show `local` automatically if only local buddies are uploaded so far
+  const effectiveRosterRole =
+    rosterRoleFilter ??
+    (incomingParticipants.length === 0 && localParticipants.length > 0
+      ? 'local'
+      : 'incoming');
+
+  const visibleRosterRows =
+    effectiveRosterRole === 'local' ? localParticipants : incomingParticipants;
+
+  // Reset manual role filter override when switching cohorts so smart default applies cleanly
+  const handleSelectCohort = useCallback((nextCohortId) => {
+    setSelectedCohortId(nextCohortId);
+    setRosterRoleFilter(null);
+  }, []);
 
   // Prepend newly created cohort and select it immediately
   const handleCohortCreated = useCallback((createdCohort) => {
@@ -230,11 +293,10 @@ export default function BuddyMatcherPage() {
       ...prev.filter((item) => item.id !== createdCohort.id),
     ]);
     setSelectedCohortId(createdCohort.id);
-    setStatsState({
+    setRosterRoleFilter(null);
+    setCohortData({
       cohortId: createdCohort.id,
-      incoming: 0,
-      local: 0,
-      capacity: 0,
+      participants: [],
       matched: 0,
     });
   }, []);
@@ -325,6 +387,7 @@ export default function BuddyMatcherPage() {
           setSelectedCohortId(remaining[0]?.id ?? null);
           return remaining;
         });
+        setRosterRoleFilter(null);
 
         showToast(
           t('buddy.toasts.cohortDeleted', { title: cohortToDelete.title }),
@@ -359,7 +422,7 @@ export default function BuddyMatcherPage() {
       <CohortHeader
         cohorts={cohorts}
         selectedCohort={selectedCohort}
-        onSelectCohort={setSelectedCohortId}
+        onSelectCohort={handleSelectCohort}
         onUpdateStatus={handleUpdateCohortStatus}
         onDeleteCohort={handleDeleteCohort}
         onOpenNewCohort={() => setIsNewModalOpen(true)}
@@ -491,62 +554,288 @@ export default function BuddyMatcherPage() {
               </article>
             </section>
 
-            {/* 2-Step Workspace Placeholder Shell (Steps 8.2 & 8.3–8.4) */}
-            <section
-              className="buddy-steps-grid"
-              aria-label={t('buddy.steps.regionLabel')}
-            >
-              {/* Step 1 Placeholder: Dual-CSV Uploader (Step 8.2) */}
-              <article className="bento-card buddy-step-card">
-                <header className="buddy-step-header">
-                  <span className="buddy-step-icon" aria-hidden="true">
-                    <Upload size={18} strokeWidth={1.5} />
+            {/* Step 1: Dual-CSV Uploader & Flexible Column Mapper (Phase 8.2) */}
+            <DualCsvUploader
+              cohortId={activeCohortId}
+              incomingParticipants={incomingParticipants}
+              localParticipants={localParticipants}
+              onParticipantsUpdated={handleParticipantsUpdated}
+            />
+
+            {/* Collapsible "Imported Roster Preview" Swiss Verification Table */}
+            <section className="bento-card buddy-roster-card">
+              <header className="buddy-roster-header">
+                <div className="buddy-roster-title-group">
+                  <span className="buddy-roster-icon" aria-hidden="true">
+                    <Table2 size={17} strokeWidth={1.5} />
                   </span>
-                  <span className="mono-tag">{t('buddy.steps.step1Tag')}</span>
-                </header>
 
-                <div className="buddy-step-copy">
-                  <h2 className="font-editorial buddy-step-title">
-                    {t('buddy.steps.step1Title')}
-                  </h2>
-                  <p className="buddy-step-subtitle">
-                    {t('buddy.steps.step1Subtitle')}
-                  </p>
-                </div>
-
-                <div className="buddy-step-slots">
-                  <div className="buddy-slot-row">
-                    <span className="buddy-slot-name">
-                      <FileSpreadsheet
-                        size={14}
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                      />
-                      <span>{t('buddy.steps.incomingSlot')}</span>
-                    </span>
-                    <span className="buddy-slot-badge font-mono-label">
-                      {t('buddy.steps.awaitingStep82')}
-                    </span>
-                  </div>
-
-                  <div className="buddy-slot-row">
-                    <span className="buddy-slot-name">
-                      <FileSpreadsheet
-                        size={14}
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                      />
-                      <span>{t('buddy.steps.localSlot')}</span>
-                    </span>
-                    <span className="buddy-slot-badge font-mono-label">
-                      {t('buddy.steps.awaitingStep82')}
-                    </span>
+                  <div className="buddy-roster-headings">
+                    <div className="buddy-roster-kicker-row">
+                      <span className="mono-tag">{t('buddy.roster.kicker')}</span>
+                      <span className="font-mono-label buddy-saved-pill tabular-nums">
+                        {t('buddy.roster.countBadge', {
+                          incoming: incomingParticipants.length,
+                          local: localParticipants.length,
+                        })}
+                      </span>
+                    </div>
+                    <h2 className="font-editorial buddy-roster-title">
+                      {t('buddy.roster.title')}
+                    </h2>
                   </div>
                 </div>
-              </article>
 
-              {/* Step 2 Placeholder: Compatibility Engine & Match Board (Steps 8.3–8.4) */}
-              <article className="bento-card buddy-step-card">
+                <div className="buddy-roster-controls">
+                  {/* Segmented Incoming | Local Filter Pill */}
+                  <search
+                    className="buddy-roster-filter tabular-nums"
+                    aria-label={t('buddy.roster.filterAria')}
+                  >
+                    <div className="buddy-filter-pill-option">
+                      <input
+                        id={filterIncomingId}
+                        type="radio"
+                        name="roster_role_filter"
+                        value="incoming"
+                        checked={effectiveRosterRole === 'incoming'}
+                        onChange={() => {
+                          setRosterRoleFilter('incoming');
+                          setIsRosterOpen(true);
+                        }}
+                      />
+                      <label htmlFor={filterIncomingId}>
+                        <Globe size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>
+                          {t('buddy.roster.filterIncoming', {
+                            count: incomingParticipants.length,
+                          })}
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="buddy-filter-pill-option">
+                      <input
+                        id={filterLocalId}
+                        type="radio"
+                        name="roster_role_filter"
+                        value="local"
+                        checked={effectiveRosterRole === 'local'}
+                        onChange={() => {
+                          setRosterRoleFilter('local');
+                          setIsRosterOpen(true);
+                        }}
+                      />
+                      <label htmlFor={filterLocalId}>
+                        <Users size={13} strokeWidth={1.5} aria-hidden="true" />
+                        <span>
+                          {t('buddy.roster.filterLocal', {
+                            count: localParticipants.length,
+                          })}
+                        </span>
+                      </label>
+                    </div>
+                  </search>
+
+                  {/* Collapsible Toggle Button */}
+                  <button
+                    type="button"
+                    className="btn buddy-roster-toggle"
+                    aria-expanded={isRosterOpen}
+                    aria-controls={rosterPanelId}
+                    onClick={() => setIsRosterOpen((prev) => !prev)}
+                  >
+                    <span>
+                      {isRosterOpen
+                        ? t('buddy.roster.collapseBtn')
+                        : t('buddy.roster.expandBtn')}
+                    </span>
+                    {isRosterOpen ? (
+                      <ChevronUp size={15} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </header>
+
+              {/* Collapsible Table Region */}
+              {isRosterOpen && (
+                <div
+                  id={rosterPanelId}
+                  className="buddy-roster-body hairline-top"
+                >
+                  {activeParticipants.length === 0 ? (
+                    <p className="buddy-roster-empty">
+                      {t('buddy.roster.emptyCohortRoster')}
+                    </p>
+                  ) : visibleRosterRows.length === 0 ? (
+                    <p className="buddy-roster-empty">
+                      {t('buddy.roster.emptyRoleRoster', {
+                        role:
+                          effectiveRosterRole === 'local'
+                            ? t('buddy.uploader.roleLabelLocal')
+                            : t('buddy.uploader.roleLabelIncoming'),
+                      })}
+                    </p>
+                  ) : (
+                    <div
+                      tabIndex={0}
+                      role="region"
+                      aria-labelledby={rosterCaptionId}
+                      className="buddy-roster-table-wrap"
+                    >
+                      <table className="buddy-roster-table">
+                        <caption id={rosterCaptionId} className="sr-only">
+                          {effectiveRosterRole === 'local'
+                            ? t('buddy.roster.captionLocal')
+                            : t('buddy.roster.captionIncoming')}
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">{t('buddy.roster.colName')}</th>
+                            <th scope="col">{t('buddy.roster.colContact')}</th>
+                            <th scope="col">{t('buddy.roster.colFaculty')}</th>
+                            <th scope="col">{t('buddy.roster.colLanguages')}</th>
+                            <th scope="col">{t('buddy.roster.colInterests')}</th>
+                            <th scope="col" className="is-numeric">
+                              {t('buddy.roster.colCapacity')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleRosterRows.map((participant) => {
+                            const hasContact = Boolean(
+                              participant.contact &&
+                                String(participant.contact).trim()
+                            );
+                            const languages = Array.isArray(participant.languages)
+                              ? participant.languages
+                              : [];
+                            const interests = Array.isArray(participant.interests)
+                              ? participant.interests
+                              : [];
+                            const capacityNum =
+                              Number(participant.max_capacity) || 1;
+
+                            return (
+                              <tr key={participant.id}>
+                                <th scope="row" className="buddy-cell-name">
+                                  <span className="buddy-participant-name">
+                                    {participant.full_name}
+                                  </span>
+                                  {participant.gender && (
+                                    <span className="font-mono-label buddy-participant-sub">
+                                      {participant.gender}
+                                    </span>
+                                  )}
+                                </th>
+
+                                <td
+                                  data-label={t('buddy.roster.colContact')}
+                                  className="buddy-cell-contact"
+                                >
+                                  {hasContact ? (
+                                    <span className="font-mono-label buddy-contact-value tabular-nums">
+                                      {participant.contact}
+                                    </span>
+                                  ) : (
+                                    <span className="font-mono-label buddy-missing-contact-pill">
+                                      <AlertTriangle
+                                        size={12}
+                                        strokeWidth={1.5}
+                                        aria-hidden="true"
+                                      />
+                                      <span>
+                                        {t('buddy.roster.missingContactBadge')}
+                                      </span>
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td
+                                  data-label={t('buddy.roster.colFaculty')}
+                                  className="buddy-cell-faculty"
+                                >
+                                  {participant.faculty ? (
+                                    <span>{participant.faculty}</span>
+                                  ) : (
+                                    <span className="buddy-cell-muted">
+                                      {t('buddy.roster.missingValue')}
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td
+                                  data-label={t('buddy.roster.colLanguages')}
+                                  className="buddy-cell-tags"
+                                >
+                                  {languages.length > 0 ? (
+                                    <div className="buddy-tag-list">
+                                      {languages.map((langItem) => (
+                                        <span
+                                          key={langItem}
+                                          className="font-mono-label buddy-table-chip is-lang"
+                                        >
+                                          {langItem}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <span className="buddy-cell-muted">
+                                      {t('buddy.roster.missingValue')}
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td
+                                  data-label={t('buddy.roster.colInterests')}
+                                  className="buddy-cell-tags"
+                                >
+                                  {interests.length > 0 ? (
+                                    <div className="buddy-tag-list">
+                                      {interests.map((interestItem) => (
+                                        <span
+                                          key={interestItem}
+                                          className="buddy-table-chip"
+                                        >
+                                          {interestItem}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <span className="buddy-cell-muted">
+                                      {t('buddy.roster.missingValue')}
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td
+                                  data-label={t('buddy.roster.colCapacity')}
+                                  className="buddy-cell-capacity tabular-nums"
+                                >
+                                  <span className="font-mono-label buddy-capacity-pill">
+                                    {effectiveRosterRole === 'local'
+                                      ? t('buddy.roster.capacityUnit', {
+                                          count: capacityNum,
+                                        })
+                                      : capacityNum}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Step 2 Placeholder Shell: Compatibility Engine & Match Board (Steps 8.3–8.4) */}
+            <section aria-label={t('buddy.steps.step2Title')}>
+              <article className="bento-card buddy-step-card buddy-step2-shell">
                 <header className="buddy-step-header">
                   <span className="buddy-step-icon" aria-hidden="true">
                     <SlidersHorizontal size={18} strokeWidth={1.5} />
