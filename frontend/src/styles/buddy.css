@@ -743,10 +743,498 @@
     }
   }
 
-  /* Standalone Step 2 placeholder shell when Step 1 is live */
-  .buddy-step-card.buddy-step2-shell {
+  /* ------------------------------------------------------------------------
+     Step 8.3 — MatchingRulesBar (Weight Sliders & Auto-Matching Actions)
+     ------------------------------------------------------------------------ */
+  .buddy-rules-bar {
     display: flex;
-    grid-row: auto;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.35rem 1.45rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-rules-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .buddy-rules-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-inline-size: 0;
+    max-inline-size: 60rem;
+  }
+
+  .buddy-rules-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-rules-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .buddy-rules-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 36rem) {
+    .buddy-rules-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .buddy-rules-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .buddy-weight-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.8rem 0.9rem 0.7rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    min-inline-size: 0;
+  }
+
+  .buddy-weight-field-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .buddy-weight-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    line-height: 1.25;
+    min-inline-size: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--accent-primary-ink);
+    }
+  }
+
+  .buddy-weight-share {
+    flex-shrink: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-primary-ink);
+  }
+
+  .buddy-weight-raw {
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  /* Native range slider: filled track follows `--control-value` (0–100) synced from JS */
+  .buddy-weight-slider {
+    --control-value: 0;
+    --slider-track-size: 0.375rem;
+    --slider-thumb-size: 1.1rem;
+    --slider-fill-color: var(--accent-primary);
+    --slider-track-color: var(--border-strong);
+    --slider-progress: calc(var(--control-value) * 1%);
+    --slider-direction: to right;
+
+    &:dir(rtl) {
+      --slider-direction: to left;
+    }
+
+    appearance: none;
+    inline-size: 100%;
+    block-size: 2rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 4px;
+      border-radius: var(--radius-control);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+  }
+
+  /* WebKit / Blink track & thumb (kept separate from Firefox rules) */
+  .buddy-weight-slider::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  .buddy-weight-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 2px solid var(--bg-elevated);
+    border-radius: 50%;
+    background: var(--slider-fill-color);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Firefox track, progress & thumb */
+  .buddy-weight-slider::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--slider-track-color);
+  }
+
+  .buddy-weight-slider::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: var(--radius-pill);
+    background: var(--slider-fill-color);
+  }
+
+  .buddy-weight-slider::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 2px solid var(--bg-elevated);
+    border-radius: 50%;
+    background: var(--slider-fill-color);
+  }
+
+  .buddy-rules-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .buddy-rules-notes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-rules-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    line-height: 1.3;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &.is-accent {
+      color: var(--accent-primary-ink);
+    }
+
+    &.is-warning {
+      color: var(--status-warning);
+    }
+  }
+
+  .buddy-rules-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .buddy-run-btn {
+    min-inline-size: 11.5rem;
+    justify-content: center;
+  }
+
+  /* ------------------------------------------------------------------------
+     Step 8.3 — Match Results Preview (Score Pills, Reason Tags & Rows)
+     ------------------------------------------------------------------------ */
+  .buddy-results-card {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .buddy-results-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    padding: 1.15rem 1.45rem;
+  }
+
+  .buddy-results-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-results-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem 1.45rem 1.3rem;
+  }
+
+  .buddy-results-scroll {
+    max-block-size: min(32rem, 70vh);
+    overflow-y: auto;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .buddy-results-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buddy-result-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'pair meta'
+      'reasons reasons';
+    align-items: center;
+    gap: 0.5rem 0.85rem;
+    padding: 0.75rem 0.95rem;
+    border-block-end: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-block-end: none;
+    }
+
+    &:hover {
+      background-color: var(--bg-surface);
+    }
+
+    &.is-locked {
+      box-shadow: inset 3px 0 0 var(--accent-deep);
+    }
+  }
+
+  .buddy-result-pair {
+    grid-area: pair;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.55rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-result-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+
+    &.is-local {
+      color: var(--ink-secondary);
+    }
+  }
+
+  .buddy-result-arrow {
+    flex-shrink: 0;
+    color: var(--ink-faint);
+  }
+
+  .buddy-result-meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* Compatibility tiers: ESN Green >= 80, ESN Cyan 60–79, ESN Orange < 60 */
+  .buddy-score-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.25rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+
+    &.is-high {
+      border-color: var(--status-positive-border);
+      background-color: var(--status-positive-bg);
+      color: var(--status-positive);
+    }
+
+    &.is-mid {
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+      color: var(--accent-primary-ink);
+    }
+
+    &.is-low {
+      border-color: var(--status-warning-border);
+      background-color: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+  }
+
+  .buddy-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-block: 0.22rem;
+    padding-inline: 0.45rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-muted);
+    font-size: 0.625rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    &.is-locked {
+      border-color: var(--accent-deep-border);
+      background-color: var(--accent-deep-soft);
+      color: var(--accent-deep);
+    }
+  }
+
+  .buddy-reason-tags {
+    grid-area: reasons;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buddy-reason-tag {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.2rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-secondary);
+    font-size: 0.72rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+
+    &.is-warning {
+      border-color: var(--status-warning-border);
+      background-color: var(--status-warning-bg);
+      color: var(--status-warning);
+    }
+  }
+
+  /* Unmatched incoming students summary strip */
+  .buddy-unmatched-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.8rem 0.95rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--status-warning-border);
+    background-color: var(--status-warning-bg);
+  }
+
+  .buddy-unmatched-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--status-warning);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-unmatched-hint {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+
+  @media (max-width: 39.99rem) {
+    .buddy-rules-bar,
+    .buddy-results-header,
+    .buddy-results-body {
+      padding-inline: 1rem;
+    }
+
+    .buddy-rules-actions,
+    .buddy-run-btn {
+      inline-size: 100%;
+    }
+
+    .buddy-result-row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'pair'
+        'meta'
+        'reasons';
+    }
+  }
+
+  @media (forced-colors: active) {
+    .buddy-weight-field,
+    .buddy-score-pill,
+    .buddy-status-chip,
+    .buddy-reason-tag,
+    .buddy-results-scroll,
+    .buddy-unmatched-strip {
+      border-color: CanvasText;
+    }
   }
 
   /* ------------------------------------------------------------------------

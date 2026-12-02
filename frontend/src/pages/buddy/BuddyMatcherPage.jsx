@@ -1,5 +1,5 @@
 /**
- * BuddyMatcherPage.jsx — Phase 8.1–8.2 Cohort & Participant Workspace (`/buddy-matcher`)
+ * BuddyMatcherPage.jsx — Phase 8.1–8.3 Cohort, Participant & Matching Workspace (`/buddy-matcher`)
  * Protected by `manage_buddy_matching` (redirecting unauthorized visitors to `/`).
  * Connects live to Supabase (`buddy_cohorts`, `buddy_participants`, `buddy_matches`):
  * - Renders `<CohortHeader />` for cohort switching, live status updates, creation,
@@ -10,7 +10,8 @@
  *   2. `<DualCsvUploader />` for Incoming & Local CSV ingestion and flexible column mapping.
  *   3. Collapsible "Imported Roster Preview" Swiss table (`Incoming | Local` filter pill)
  *      highlighting missing contacts and displaying faculty, languages, interests, and capacity.
- *   4. Step 2 Placeholder Shell preparing the Step 8.3–8.4 Compatibility Engine & Match Board.
+ *   4. `<MatchingRulesBar />` (weight sliders + Run Auto-Matching persisting `buddy_matches`)
+ *      followed by a temporary `<MatchResultsPreview />` list (replaced in Step 8.4).
  */
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
@@ -25,19 +26,24 @@ import {
   Layers,
   LoaderCircle,
   Plus,
-  SlidersHorizontal,
   Table2,
   Users,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
+import {
+  DEFAULT_MATCH_WEIGHTS,
+  MATCH_WEIGHT_KEYS,
+  runBuddyMatching,
+  sanitizeMatchWeights,
+} from '../../lib/buddyMatcher.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useLang } from '../../context/LangContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import CohortHeader from '../../components/buddy/CohortHeader.jsx';
 import DualCsvUploader from '../../components/buddy/DualCsvUploader.jsx';
-import NewCohortModal, {
-  DEFAULT_COHORT_WEIGHTS,
-} from '../../components/buddy/modals/NewCohortModal.jsx';
+import MatchingRulesBar from '../../components/buddy/MatchingRulesBar.jsx';
+import MatchResultsPreview from '../../components/buddy/MatchResultsPreview.jsx';
+import NewCohortModal from '../../components/buddy/modals/NewCohortModal.jsx';
 
 export default function BuddyMatcherPage() {
   const { hasPermission, loading: authLoading } = useAuth();
@@ -60,12 +66,17 @@ export default function BuddyMatcherPage() {
   );
   const [loadError, setLoadError] = useState(null);
 
-  // Scoped live `buddy_participants` rows & `buddy_matches` count for the active cohort
+  // Scoped live `buddy_participants` & `buddy_matches` rows for the active cohort
   const [cohortData, setCohortData] = useState({
     cohortId: null,
     participants: [],
-    matched: 0,
+    matches: [],
   });
+
+  // Cohort-scoped unsaved slider weights (null = use saved cohort weights)
+  const [weightsDraft, setWeightsDraft] = useState({ cohortId: null, weights: null });
+  const [isSavingWeights, setIsSavingWeights] = useState(false);
+  const [isRunningMatch, setIsRunningMatch] = useState(false);
 
   // Collapsible Imported Roster Preview panel & role filter pill (`incoming` | `local`)
   const [isRosterOpen, setIsRosterOpen] = useState(true);
@@ -153,7 +164,7 @@ export default function BuddyMatcherPage() {
 
   const activeCohortId = selectedCohort?.id ?? null;
 
-  // Reusable query returning full `buddy_participants` rows & `buddy_matches` count
+  // Reusable query returning full `buddy_participants` & `buddy_matches` rows
   const fetchCohortSnapshot = useCallback(async (targetCohortId) => {
     const [participantsRes, matchesRes] = await Promise.all([
       supabase
@@ -161,17 +172,15 @@ export default function BuddyMatcherPage() {
         .select('*')
         .eq('cohort_id', targetCohortId)
         .order('created_at', { ascending: true }),
-      supabase
-        .from('buddy_matches')
-        .select('id', { count: 'exact', head: true })
-        .eq('cohort_id', targetCohortId),
+      supabase.from('buddy_matches').select('*').eq('cohort_id', targetCohortId),
     ]);
 
     return {
       participants: Array.isArray(participantsRes.data)
         ? participantsRes.data
         : [],
-      matched: matchesRes.error ? 0 : (matchesRes.count ?? 0),
+      matches:
+        !matchesRes.error && Array.isArray(matchesRes.data) ? matchesRes.data : [],
     };
   }, []);
 
@@ -198,7 +207,7 @@ export default function BuddyMatcherPage() {
           setCohortData({
             cohortId: activeCohortId,
             participants: [],
-            matched: 0,
+            matches: [],
           });
         }
       }
@@ -245,6 +254,29 @@ export default function BuddyMatcherPage() {
     [activeParticipants]
   );
 
+  // Saved `buddy_matches` rows for the active cohort
+  const activeMatches = useMemo(
+    () => (cohortData.cohortId === activeCohortId ? cohortData.matches : []),
+    [activeCohortId, cohortData]
+  );
+
+  // Participant lookup by ID for match name resolution
+  const participantsById = useMemo(
+    () => new Map(activeParticipants.map((row) => [row.id, row])),
+    [activeParticipants]
+  );
+
+  // Incoming students not present in any saved match
+  const unmatchedIncoming = useMemo(() => {
+    const matchedIds = new Set(activeMatches.map((m) => m.incoming_student_id));
+    return incomingParticipants.filter((row) => !matchedIds.has(row.id));
+  }, [activeMatches, incomingParticipants]);
+
+  const lockedMatchCount = useMemo(
+    () => activeMatches.filter((m) => m.status === 'locked').length,
+    [activeMatches]
+  );
+
   // Compute live 4-Tile KPI summary values directly from fetched rows
   const activeStats = useMemo(() => {
     const capacity = localParticipants.reduce((sum, row) => {
@@ -252,18 +284,189 @@ export default function BuddyMatcherPage() {
       return sum + (Number.isFinite(cap) && cap > 0 ? cap : 1);
     }, 0);
 
+    const scoreTotal = activeMatches.reduce(
+      (sum, m) => sum + (Number(m.compatibility_score) || 0),
+      0
+    );
+
     return {
       incoming: incomingParticipants.length,
       local: localParticipants.length,
       capacity,
-      matched: cohortData.cohortId === activeCohortId ? cohortData.matched : 0,
+      matched: activeMatches.length,
+      avgScore:
+        activeMatches.length > 0
+          ? Number((scoreTotal / activeMatches.length).toFixed(1))
+          : 0,
     };
+  }, [activeMatches, incomingParticipants.length, localParticipants]);
+
+  // Saved cohort weights (sanitized, merged over defaults)
+  const savedWeights = useMemo(
+    () =>
+      sanitizeMatchWeights({
+        ...DEFAULT_MATCH_WEIGHTS,
+        ...(selectedCohort?.weights && typeof selectedCohort.weights === 'object'
+          ? selectedCohort.weights
+          : {}),
+      }),
+    [selectedCohort]
+  );
+
+  // Effective slider weights: unsaved draft for this cohort, else saved weights
+  const draftWeights =
+    weightsDraft.cohortId === activeCohortId && weightsDraft.weights
+      ? weightsDraft.weights
+      : savedWeights;
+
+  const hasUnsavedWeights = MATCH_WEIGHT_KEYS.some(
+    (key) => draftWeights[key] !== savedWeights[key]
+  );
+
+  // Update one slider value in the cohort-scoped draft
+  const handleWeightChange = useCallback(
+    (key, value) => {
+      setWeightsDraft((prev) => ({
+        cohortId: activeCohortId,
+        weights: {
+          ...(prev.cohortId === activeCohortId && prev.weights
+            ? prev.weights
+            : savedWeights),
+          [key]: value,
+        },
+      }));
+    },
+    [activeCohortId, savedWeights]
+  );
+
+  // Restore `DEFAULT_MATCH_WEIGHTS` in the draft (persisted on Save / Run)
+  const handleResetWeights = useCallback(() => {
+    setWeightsDraft({ cohortId: activeCohortId, weights: { ...DEFAULT_MATCH_WEIGHTS } });
+  }, [activeCohortId]);
+
+  // Persist weights to `public.buddy_cohorts.weights` and mirror them locally
+  const persistCohortWeights = useCallback(async (cohortId, weightsToSave) => {
+    const { error } = await supabase
+      .from('buddy_cohorts')
+      .update({ weights: weightsToSave })
+      .eq('id', cohortId);
+
+    if (error) {
+      throw error;
+    }
+
+    setCohorts((prev) =>
+      prev.map((item) =>
+        item.id === cohortId ? { ...item, weights: weightsToSave } : item
+      )
+    );
+    setWeightsDraft({ cohortId: null, weights: null });
+  }, []);
+
+  // Quick Save Weights action
+  const handleSaveWeights = useCallback(async () => {
+    if (!supabase || !selectedCohort || isSavingWeights) {
+      return;
+    }
+
+    setIsSavingWeights(true);
+    try {
+      await persistCohortWeights(selectedCohort.id, sanitizeMatchWeights(draftWeights));
+      showToast(t('buddy.toasts.weightsSaved', { title: selectedCohort.title }), 'success');
+    } catch (error) {
+      console.error('[ESN Console] Failed to save cohort weights:', error);
+      showToast(error?.message || t('buddy.toasts.weightsSaveFailed'), 'error');
+    } finally {
+      setIsSavingWeights(false);
+    }
+  }, [draftWeights, isSavingWeights, persistCohortWeights, selectedCohort, showToast, t]);
+
+  /**
+   * Run Auto-Matching:
+   * 1. Save weights  2. Run engine client-side (respecting fresh locked rows)
+   * 3. Replace only `proposed` rows  4. Refresh matches, KPIs & toast summary.
+   */
+  const handleRunMatching = useCallback(async () => {
+    if (
+      !supabase ||
+      !selectedCohort ||
+      isRunningMatch ||
+      incomingParticipants.length === 0 ||
+      localParticipants.length === 0
+    ) {
+      return;
+    }
+
+    const cohortId = selectedCohort.id;
+    const weightsToApply = sanitizeMatchWeights(draftWeights);
+    setIsRunningMatch(true);
+
+    try {
+      await persistCohortWeights(cohortId, weightsToApply);
+
+      // Re-read current matches so locks made elsewhere are never overwritten
+      const { data: currentMatches, error: matchesError } = await supabase
+        .from('buddy_matches')
+        .select('*')
+        .eq('cohort_id', cohortId);
+      if (matchesError) {
+        throw matchesError;
+      }
+
+      const result = runBuddyMatching({
+        incomingStudents: incomingParticipants,
+        localBuddies: localParticipants,
+        existingMatches: currentMatches || [],
+        weights: weightsToApply,
+      });
+
+      // Delete only `proposed` rows (locked rows are never touched)
+      const { error: deleteError } = await supabase
+        .from('buddy_matches')
+        .delete()
+        .eq('cohort_id', cohortId)
+        .eq('status', 'proposed');
+      if (deleteError) {
+        throw deleteError;
+      }
+
+      if (result.proposedMatches.length > 0) {
+        const { error: insertError } = await supabase.from('buddy_matches').insert(
+          result.proposedMatches.map((match) => ({ ...match, cohort_id: cohortId }))
+        );
+        if (insertError) {
+          throw insertError;
+        }
+      }
+
+      const snapshot = await fetchCohortSnapshot(cohortId);
+      setCohortData({ cohortId, ...snapshot });
+
+      showToast(
+        t('buddy.toasts.matchingComplete', {
+          proposed: result.stats.proposedCount,
+          locked: result.stats.lockedCount,
+          avg: result.stats.avgScore,
+          unmatched: result.stats.unmatchedCount,
+        }),
+        'success'
+      );
+    } catch (error) {
+      console.error('[ESN Console] Auto-matching failed:', error);
+      showToast(error?.message || t('buddy.toasts.matchingFailed'), 'error');
+    } finally {
+      setIsRunningMatch(false);
+    }
   }, [
-    activeCohortId,
-    cohortData.cohortId,
-    cohortData.matched,
-    incomingParticipants.length,
+    draftWeights,
+    fetchCohortSnapshot,
+    incomingParticipants,
+    isRunningMatch,
     localParticipants,
+    persistCohortWeights,
+    selectedCohort,
+    showToast,
+    t,
   ]);
 
   // Smart default filter: show `local` automatically if only local buddies are uploaded so far
@@ -297,7 +500,7 @@ export default function BuddyMatcherPage() {
     setCohortData({
       cohortId: createdCohort.id,
       participants: [],
-      matched: 0,
+      matches: [],
     });
   }, []);
 
@@ -409,12 +612,6 @@ export default function BuddyMatcherPage() {
   if (!authLoading && !canManageBuddies) {
     return <Navigate to="/" replace />;
   }
-
-  // Resolve saved compatibility weights for preview on the selected cohort
-  const savedWeights =
-    selectedCohort?.weights && typeof selectedCohort.weights === 'object'
-      ? { ...DEFAULT_COHORT_WEIGHTS, ...selectedCohort.weights }
-      : DEFAULT_COHORT_WEIGHTS;
 
   return (
     <main className="buddy-main">
@@ -550,7 +747,11 @@ export default function BuddyMatcherPage() {
                 <p className="font-editorial buddy-kpi-value">
                   {activeStats.matched}
                 </p>
-                <p className="buddy-kpi-hint">{t('buddy.kpi.matchedHint')}</p>
+                <p className="buddy-kpi-hint">
+                  {activeStats.matched > 0
+                    ? t('buddy.kpi.avgScoreHint', { avg: activeStats.avgScore })
+                    : t('buddy.kpi.matchedHint')}
+                </p>
               </article>
             </section>
 
@@ -833,55 +1034,29 @@ export default function BuddyMatcherPage() {
               )}
             </section>
 
-            {/* Step 2 Placeholder Shell: Compatibility Engine & Match Board (Steps 8.3–8.4) */}
-            <section aria-label={t('buddy.steps.step2Title')}>
-              <article className="bento-card buddy-step-card buddy-step2-shell">
-                <header className="buddy-step-header">
-                  <span className="buddy-step-icon" aria-hidden="true">
-                    <SlidersHorizontal size={18} strokeWidth={1.5} />
-                  </span>
-                  <span className="mono-tag">{t('buddy.steps.step2Tag')}</span>
-                </header>
+            {/* Step 2: Compatibility Weights & Run Auto-Matching (Phase 8.3) */}
+            <MatchingRulesBar
+              weights={draftWeights}
+              onWeightChange={handleWeightChange}
+              onResetWeights={handleResetWeights}
+              onSaveWeights={handleSaveWeights}
+              onRunMatching={handleRunMatching}
+              hasUnsavedChanges={hasUnsavedWeights}
+              isSavingWeights={isSavingWeights}
+              isRunning={isRunningMatch}
+              lockedCount={lockedMatchCount}
+              hasBothRosters={
+                incomingParticipants.length > 0 && localParticipants.length > 0
+              }
+            />
 
-                <div className="buddy-step-copy">
-                  <h2 className="font-editorial buddy-step-title">
-                    {t('buddy.steps.step2Title')}
-                  </h2>
-                  <p className="buddy-step-subtitle">
-                    {t('buddy.steps.step2Subtitle')}
-                  </p>
-                </div>
-
-                <div className="buddy-weights-preview">
-                  <span className="font-mono-label buddy-weights-heading">
-                    {t('buddy.steps.weightsLabel')}
-                  </span>
-
-                  <div className="buddy-weight-chips tabular-nums">
-                    <span className="buddy-weight-chip font-mono-label">
-                      {t('buddy.steps.weightLanguage', {
-                        pct: savedWeights.language,
-                      })}
-                    </span>
-                    <span className="buddy-weight-chip font-mono-label">
-                      {t('buddy.steps.weightInterests', {
-                        pct: savedWeights.interests,
-                      })}
-                    </span>
-                    <span className="buddy-weight-chip font-mono-label">
-                      {t('buddy.steps.weightFaculty', {
-                        pct: savedWeights.faculty,
-                      })}
-                    </span>
-                    <span className="buddy-weight-chip font-mono-label">
-                      {t('buddy.steps.weightPreference', {
-                        pct: savedWeights.preference,
-                      })}
-                    </span>
-                  </div>
-                </div>
-              </article>
-            </section>
+            {/* Temporary algorithm output list (replaced by MatchBoard in Step 8.4) */}
+            <MatchResultsPreview
+              matches={activeMatches}
+              participantsById={participantsById}
+              unmatchedIncoming={unmatchedIncoming}
+              avgScore={activeStats.avgScore}
+            />
           </>
         )}
       </div>
