@@ -1,0 +1,831 @@
+/* ==========================================================================
+   suite.css — ESN Console Suite Home Launcher (`/`)
+   Styles `SuiteHomePage.jsx` inside `@layer components` using `tokens.css`
+   custom properties so Light/Dark themes and per-account custom color palettes
+   apply automatically across hero stats, active Bento workspaces, and upcoming
+   roadmap modules.
+   ========================================================================== */
+
+@layer components {
+  /* Outer full-height flex container matching AnalyticsDirectoryPage */
+  .suite-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Full-bleed max-1440px shell locked to site-wide page gutter tokens */
+  .suite-shell {
+    inline-size: 100%;
+    max-inline-size: var(--page-max-width);
+    margin-inline: auto;
+    padding-block: 1.5rem 3rem;
+    padding-inline: var(--page-gutter);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* ------------------------------------------------------------------------
+     1. Personalized Welcome Hero Bar
+     Left: 46px ESN Star mark + Newsreader greeting + role badge & suite kicker
+     Right: Live cross-module stat pills + role-gated Team & Permissions button
+     ------------------------------------------------------------------------ */
+  .suite-hero-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+  }
+
+  .suite-hero-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-inline-size: 0;
+  }
+
+  .suite-hero-logo {
+    inline-size: 2.875rem;
+    block-size: 2.875rem;
+    object-fit: contain;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .suite-hero-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-inline-size: 0;
+  }
+
+  .suite-hero-title {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    line-height: 1.14;
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .suite-hero-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-micro);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--ink-muted);
+  }
+
+  /* Active ESN board role pill inside the hero kicker */
+  .suite-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
+    line-height: 1;
+    transition: var(--transition-theme);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--ink-muted);
+    }
+
+    &.is-elevated {
+      background-color: var(--accent-deep-soft);
+      border-color: var(--accent-deep-border);
+
+      & > svg {
+        color: var(--accent-primary-ink);
+      }
+    }
+  }
+
+  .suite-role-badge-label {
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-hero-sep {
+    color: var(--ink-faint);
+    line-height: 1;
+  }
+
+  .suite-hero-kicker {
+    color: var(--accent-primary-ink);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  /* Right hero cluster: stat pills + optional Team & Permissions action */
+  .suite-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    min-inline-size: 0;
+  }
+
+  .suite-stat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  .suite-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-block: 0.425rem;
+    padding-inline: 0.7rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-secondary);
+    line-height: 1;
+    transition: var(--transition-theme);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--ink-muted);
+    }
+
+    &.is-accent {
+      border-color: var(--accent-primary-border);
+      background-color: var(--accent-primary-soft);
+
+      & > svg,
+      & .suite-stat-value {
+        color: var(--accent-primary-ink);
+      }
+    }
+  }
+
+  .suite-stat-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-micro);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--ink-muted);
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-stat-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-team-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .suite-team-btn-label {
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Active Workspaces Bento Tray & Clickable Module Cards
+     ------------------------------------------------------------------------ */
+  .suite-bento-tray {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-bento);
+    padding: clamp(1.125rem, 2vw, 1.5rem);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    transition: var(--transition-theme);
+  }
+
+  .suite-tray-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-block-end: 1rem;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .suite-tray-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .suite-tray-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .suite-section-title {
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+    line-height: 1.18;
+    color: var(--ink-primary);
+  }
+
+  .suite-section-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.45;
+    color: var(--ink-secondary);
+    max-inline-size: 62ch;
+  }
+
+  .suite-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    & > span {
+      line-height: 1;
+      text-box: trim-both cap alphabetic;
+    }
+
+    &.is-active {
+      color: var(--status-active);
+      background-color: var(--status-active-bg);
+      border-color: var(--status-active-border);
+    }
+  }
+
+  /* Responsive Active Workspaces Grid:
+     - < 640px: 1 column
+     - 640px–1023px: 2 equal columns (or clean single track if only 1 accessible module)
+     - >= 1024px: 2 equal columns for 2 modules, 3 equal columns when 3+ modules exist */
+  .suite-active-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.125rem;
+  }
+
+  @media (min-width: 40rem) {
+    .suite-active-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: auto 1fr auto;
+
+      &:has(> :only-child) {
+        grid-template-columns: minmax(0, 46rem);
+      }
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .suite-active-grid:has(> :nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Clickable Active Module Card matching ProjectCard's Swiss × Bento hover spectrum */
+  .suite-module-card {
+    --card-surface: var(--bg-elevated);
+    --esn-spectrum-border: conic-gradient(
+      from var(--esn-border-angle),
+      var(--esn-cyan) 0deg,
+      var(--esn-magenta) 72deg,
+      var(--esn-green) 144deg,
+      var(--esn-orange) 216deg,
+      var(--esn-dark-blue) 288deg,
+      var(--esn-cyan) 360deg
+    );
+
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 13.75rem;
+    padding: 1.35rem 1.45rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.2rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-bento);
+    background-color: var(--card-surface);
+    cursor: pointer;
+
+    @media (min-width: 40rem) {
+      grid-row: span 3;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-rows: subgrid;
+      row-gap: 1.2rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        box-shadow 200ms ease,
+        background-color 200ms ease,
+        border-color 200ms ease;
+    }
+
+    &:hover,
+    &:focus-within {
+      --card-surface: var(--bg-elevated);
+      border-color: transparent;
+      background:
+        linear-gradient(var(--card-surface), var(--card-surface)) padding-box,
+        var(--esn-spectrum-border) border-box;
+      box-shadow: var(--shadow-popover);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: esn-border-spin 3.6s linear infinite;
+      }
+
+      & .suite-module-cta {
+        color: var(--accent-primary-ink);
+        background-color: var(--accent-primary-soft);
+        border-color: var(--accent-primary-border);
+        transform: translate(2px, -2px);
+      }
+    }
+
+    /* Draw keyboard focus ring on the card perimeter when its heading link is focused */
+    &:has(a.card-link:focus-visible) {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 3px;
+    }
+
+    /* Stretched heading link covering the full card hit target */
+    & a.card-link {
+      color: inherit;
+
+      &:focus-visible {
+        outline: none;
+      }
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        z-index: 1;
+      }
+    }
+  }
+
+  @supports (background: conic-gradient(from 0deg in oklab, white, black)) {
+    .suite-module-card {
+      --esn-spectrum-border: conic-gradient(
+        from var(--esn-border-angle) in oklab,
+        var(--esn-cyan) 0deg,
+        var(--esn-magenta) 72deg,
+        var(--esn-green) 144deg,
+        var(--esn-orange) 216deg,
+        var(--esn-dark-blue) 288deg,
+        var(--esn-cyan) 360deg
+      );
+    }
+  }
+
+  .suite-module-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .suite-module-identity {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-inline-size: 0;
+    line-height: 1;
+  }
+
+  .suite-module-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+    border-radius: var(--radius-control);
+    background-color: var(--accent-primary-soft);
+    border: 1px solid var(--accent-primary-border);
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
+    transition: var(--transition-theme);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .suite-new-tag {
+    padding-block: 0.275rem;
+    padding-inline: 0.5rem;
+    font-size: 0.6875rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-active-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.325rem;
+    padding-block: 0.3rem;
+    padding-inline: 0.6rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--status-active-border);
+    background-color: var(--status-active-bg);
+    color: var(--status-active);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .suite-pill-text {
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-module-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-inline-size: 0;
+  }
+
+  .suite-module-title {
+    font-size: clamp(1.35rem, 1.2rem + 0.45vw, 1.55rem);
+    line-height: 1.2;
+    color: var(--ink-primary);
+  }
+
+  .suite-module-subtitle {
+    font-size: var(--text-secondary);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    max-inline-size: 52ch;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: clip;
+  }
+
+  /* Hairline metric footer holding live module stats on left and ArrowUpRight on right */
+  .suite-module-footer {
+    border-block-start: 1px solid var(--border-subtle);
+    padding-block-start: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .suite-module-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem 1.4rem;
+    min-inline-size: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .suite-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.275rem;
+    line-height: 1;
+    min-inline-size: 0;
+  }
+
+  .suite-metric-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--ink-muted);
+    text-box: trim-both cap alphabetic;
+  }
+
+  .suite-metric-value {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* Readiness status indicator inside Buddy Matcher's live footer */
+  .suite-metric-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent-primary-ink);
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    & > span {
+      line-height: 1;
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
+  .suite-metric-fallback {
+    color: var(--ink-muted);
+  }
+
+  .suite-module-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-muted);
+    line-height: 1;
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        transform 180ms ease,
+        color 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     3. Upcoming Suite Modules Strip (`COMING SOON`)
+     Compact, muted, non-clickable 3-column preview strip for future phases
+     ------------------------------------------------------------------------ */
+  .suite-upcoming-section {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-bento);
+    padding: clamp(1rem, 1.8vw, 1.35rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    transition: var(--transition-theme);
+  }
+
+  .suite-upcoming-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+  }
+
+  .suite-upcoming-heading {
+    font-size: clamp(1.125rem, 1rem + 0.35vw, 1.3rem);
+    line-height: 1.2;
+    color: var(--ink-secondary);
+  }
+
+  .suite-upcoming-intro {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    max-inline-size: 62ch;
+  }
+
+  /* 1 col < 640px, 2 cols 640px–1023px, 3 cols >= 1024px */
+  .suite-upcoming-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
+  }
+
+  @media (min-width: 40rem) {
+    .suite-upcoming-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .suite-upcoming-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .suite-upcoming-card {
+    min-inline-size: 0;
+    padding: 1rem 1.125rem;
+    border-radius: var(--radius-bento);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    cursor: default;
+    transition: var(--transition-theme);
+  }
+
+  .suite-upcoming-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .suite-upcoming-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-muted);
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .suite-coming-soon-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .suite-upcoming-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .suite-upcoming-title {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    color: var(--ink-secondary);
+  }
+
+  .suite-upcoming-subtitle {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: clip;
+  }
+
+  /* ------------------------------------------------------------------------
+     Mobile Refinements (< 640px / 375px zero-overflow alignment)
+     ------------------------------------------------------------------------ */
+  @media (max-width: 39.99rem) {
+    .suite-shell {
+      padding-block: 1.15rem 2.25rem;
+      gap: 1rem;
+    }
+
+    .suite-hero-brand {
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .suite-hero-logo {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      margin-block-start: 0.1rem;
+    }
+
+    .suite-hero-sep {
+      display: none;
+    }
+
+    .suite-hero-actions {
+      inline-size: 100%;
+    }
+
+    .suite-module-card {
+      min-block-size: auto;
+      padding: 1.15rem 1.2rem;
+    }
+  }
+
+  /* High-contrast / Forced Colors Mode support */
+  @media (forced-colors: active) {
+    .suite-module-card {
+      background: Canvas;
+      border-color: CanvasText;
+
+      &:hover,
+      &:focus-within {
+        background: Canvas;
+        border-color: Highlight;
+      }
+    }
+
+    .suite-module-card:has(a.card-link:focus-visible) {
+      outline: 2px solid Highlight;
+    }
+
+    .suite-bento-tray,
+    .suite-upcoming-section,
+    .suite-upcoming-card,
+    .suite-stat-pill,
+    .suite-role-badge,
+    .suite-active-pill,
+    .suite-coming-soon-pill,
+    .suite-count-pill,
+    .suite-module-cta {
+      border-color: CanvasText;
+    }
+  }
+}

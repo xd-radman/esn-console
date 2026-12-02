@@ -127,6 +127,13 @@ export function getAccessibleModules(hasPermission) {
 }
 
 /**
+ * Returns all planned `comingSoon` modules for the Suite Home roadmap strip.
+ */
+export function getUpcomingModules() {
+  return SUITE_MODULES.filter((mod) => Boolean(mod.comingSoon));
+}
+
+/**
  * Resolves the active `SUITE_MODULES` definition matching a URL pathname
  * (e.g. `/analytics` or `/analytics/project/...`), or `null` on Suite Home (`/`).
  */

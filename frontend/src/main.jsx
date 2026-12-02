@@ -1,8 +1,9 @@
 /**
  * main.jsx — Frontend Entry Point & Provider Composition
  * Loads modular CSS layers in cascade order (`tokens` -> `global` -> `header` ->
- * `landing` -> `dashboard` -> `shell` -> `auth`) and mounts `<App />` inside
- * React Router, `ThemeProvider`, `LangProvider`, `AuthProvider`, and `DataProvider`.
+ * `suite` -> `landing` -> `dashboard` -> `shell` -> `auth`) and mounts `<App />`
+ * inside React Router, `ThemeProvider`, `LangProvider`, `AuthProvider`, and
+ * `DataProvider`.
  */
 
 import { StrictMode } from 'react';
@@ -13,6 +14,7 @@ import { BrowserRouter } from 'react-router-dom';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/header.css';
+import './styles/suite.css';
 import './styles/landing.css';
 import './styles/dashboard.css';
 import './styles/shell.css';
