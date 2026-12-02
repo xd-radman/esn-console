@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import ToastViewport from '../components/ToastViewport.jsx';
+import ToastViewport from '../components/shared/ToastViewport.jsx';
 
 const ToastContext = createContext(null);
 

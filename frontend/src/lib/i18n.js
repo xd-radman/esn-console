@@ -11,12 +11,67 @@ export const translations = {
 
     // Persistent global header & project-scoped navigation controls
     nav: {
+      suiteHome: 'Suite Home',
       allProjects: 'All Projects',
       switchProject: 'Switch project',
       viewSwitcherLabel: 'Project view switcher',
       analyticsTab: 'Analytics',
       predictorTab: 'Predictor',
       controlsLabel: 'Workspace controls',
+    },
+
+    // ESN Console Suite launcher, Module Switcher & Buddy Matcher shell copy
+    suite: {
+      switcherLabel: 'Switch workspace module',
+      switcherNavLabel: 'ESN Suite modules',
+      modulesHeading: 'Workspace Modules',
+      homeTitle: 'Suite Home',
+      homeSubtitle: 'All-in-one ESN module launcher & section overview',
+      homeKicker: 'Erasmus Student Network · Management Suite',
+      welcomeTitle: 'ESN Console Suite',
+      welcomeWithName: 'Welcome back, {name}',
+      welcomeSubtitle:
+        'Choose an active ESN workspace module below to manage recurring section surveys, predictive retention insights, or incoming Erasmus buddy pairings.',
+      openModule: 'Open Workspace',
+      comingSoonBadge: 'Coming Soon',
+      pageTitle: 'Suite Home | ESN Console',
+      modules: {
+        analytics: {
+          title: 'Survey & ML Analytics',
+          shortTitle: 'Survey & ML Analytics',
+          subtitle: 'Dynamic event surveys, Bento charts & predictive insights',
+        },
+        buddy_matcher: {
+          title: 'Buddy Matching System',
+          shortTitle: 'Buddy Matching',
+          subtitle: 'Pair incoming Erasmus students with local buddies',
+        },
+        finance: {
+          title: 'Treasury & Budgets',
+          shortTitle: 'Treasury & Budgets',
+          subtitle: 'Event budgets, ticket revenue & reimbursement tracking',
+        },
+        events: {
+          title: 'Event Logistics',
+          shortTitle: 'Event Logistics',
+          subtitle: 'Run-of-show checklists, venues & trip coordination',
+        },
+        comms: {
+          title: 'CM Recap Studio',
+          shortTitle: 'CM Recap Studio',
+          subtitle: 'Post-event social recap cards & announcement kits',
+        },
+      },
+      buddyShell: {
+        kicker: 'Erasmus Student Network · Buddy Program',
+        title: 'Buddy Matching System',
+        readyBadge: 'Workspace Ready for Phase 8',
+        subtitle:
+          'Dedicated two-population matching workspace for pairing incoming Erasmus students with local buddies via dual-CSV uploads, weighted compatibility scoring, manual overrides, and bilingual WhatsApp introductions.',
+        backToSuite: 'Back to Suite Home',
+        openAnalytics: 'Open Survey Analytics',
+        pageTitle: 'Buddy Matching | ESN Console',
+      },
     },
 
     // Theme switcher labels & accessible descriptions
@@ -710,6 +765,10 @@ export const translations = {
         label: 'Use Retention Predictor',
         desc: 'Access the dedicated Predictor Studio page and run scenario forecasts.',
       },
+      manage_buddy_matching: {
+        label: 'Manage Buddy Matching',
+        desc: 'Access the Buddy Matching System to upload cohorts, run pairings, and export buddy rosters.',
+      },
       manage_roles: {
         label: 'Manage Team & Roles',
         desc: 'Assign lower-ranked roles, edit per-user permissions, and manage custom roles.',
@@ -754,12 +813,67 @@ export const translations = {
 
     // Persistent global header & project-scoped navigation controls
     nav: {
+      suiteHome: 'Konsol Ana Sayfa',
       allProjects: 'Tüm Projeler',
       switchProject: 'Proje değiştir',
       viewSwitcherLabel: 'Proje görünüm seçici',
       analyticsTab: 'Analitik',
       predictorTab: 'Tahminleyici',
       controlsLabel: 'Çalışma alanı kontrolleri',
+    },
+
+    // ESN Console Suite launcher, Module Switcher & Buddy Matcher shell copy
+    suite: {
+      switcherLabel: 'Çalışma alanı modülü değiştir',
+      switcherNavLabel: 'ESN Paket modülleri',
+      modulesHeading: 'Çalışma Alanı Modülleri',
+      homeTitle: 'Konsol Ana Sayfa',
+      homeSubtitle: 'Tüm ESN modülleri ve şube yönetim başlatıcısı',
+      homeKicker: 'Erasmus Student Network · Yönetim Paketi',
+      welcomeTitle: 'ESN Console Paketi',
+      welcomeWithName: 'Tekrar hoş geldiniz, {name}',
+      welcomeSubtitle:
+        'Şube anketlerini, tahminsel bağlılık analizlerini veya gelen Erasmus buddy eşleştirmelerini yönetmek için aşağıdan aktif bir çalışma alanı modülü seçin.',
+      openModule: 'Çalışma Alanını Aç',
+      comingSoonBadge: 'Yakında',
+      pageTitle: 'Konsol Ana Sayfa | ESN Console',
+      modules: {
+        analytics: {
+          title: 'Anket ve ML Analitiği',
+          shortTitle: 'Anket ve ML Analitiği',
+          subtitle: 'Dinamik etkinlik anketleri, Bento grafikler ve tahmin analizleri',
+        },
+        buddy_matcher: {
+          title: 'Buddy Eşleştirme Sistemi',
+          shortTitle: 'Buddy Eşleştirme',
+          subtitle: 'Gelen Erasmus öğrencilerini yerel buddy’lerle eşleştirin',
+        },
+        finance: {
+          title: 'Hazine ve Bütçe',
+          shortTitle: 'Hazine ve Bütçe',
+          subtitle: 'Etkinlik bütçeleri, bilet gelirleri ve harcama takibi',
+        },
+        events: {
+          title: 'Etkinlik Lojistiği',
+          shortTitle: 'Etkinlik Lojistiği',
+          subtitle: 'Etkinlik akış listeleri, mekanlar ve gezi koordinasyonu',
+        },
+        comms: {
+          title: 'İletişim ve Özet Stüdyosu',
+          shortTitle: 'İletişim ve Özet Stüdyosu',
+          subtitle: 'Etkinlik sonrası sosyal medya özet kartları ve duyuru kitleri',
+        },
+      },
+      buddyShell: {
+        kicker: 'Erasmus Student Network · Buddy Programı',
+        title: 'Buddy Eşleştirme Sistemi',
+        readyBadge: 'Faz 8 İçin Çalışma Alanı Hazır',
+        subtitle:
+          'Çift CSV yükleme, ağırlıklı uyumluluk puanlaması, manuel düzenlemeler ve iki dilli WhatsApp tanışma şablonlarıyla gelen Erasmus öğrencilerini yerel buddy’lerle eşleştirmek için hazırlanmış özel çalışma alanı.',
+        backToSuite: 'Konsol Ana Sayfaya Dön',
+        openAnalytics: 'Anket Analitiğini Aç',
+        pageTitle: 'Buddy Eşleştirme | ESN Console',
+      },
     },
 
     // Theme switcher labels & accessible descriptions
@@ -1452,6 +1566,10 @@ export const translations = {
       use_predictor: {
         label: 'Bağlılık Tahminleyicisini Kullan',
         desc: 'Tahminleyici Stüdyosu sayfasına erişme ve senaryo tahminleri çalıştırma.',
+      },
+      manage_buddy_matching: {
+        label: 'Buddy Eşleştirmeyi Yönet',
+        desc: 'Dönem listeleri yüklemek, eşleştirme çalıştırmak ve buddy tablolarını dışa aktarmak için Buddy Eşleştirme Sistemine erişim.',
       },
       manage_roles: {
         label: 'Ekip ve Rolleri Yönet',

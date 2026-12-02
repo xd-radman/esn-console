@@ -27,8 +27,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
-import { computeKpiValue, getActiveColumns } from '../../lib/csvSchema.js';
+import { useLang } from '../../../context/LangContext.jsx';
+import { computeKpiValue, getActiveColumns } from '../../../lib/csvSchema.js';
 
 // Shared icon registry exported for `SummaryStrip.jsx` so tile & picker icons stay in sync
 // eslint-disable-next-line react-refresh/only-export-components

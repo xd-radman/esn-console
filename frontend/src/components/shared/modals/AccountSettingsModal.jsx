@@ -21,16 +21,16 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase.js';
+import { supabase } from '../../../lib/supabase.js';
 import {
   COLOR_PALETTE_PRESETS,
   DEFAULT_ESN_COLORS,
   PALETTE_SLOT_KEYS,
-} from '../../lib/colorPalettes.js';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { useLang } from '../../context/LangContext.jsx';
-import { useTheme } from '../../context/ThemeContext.jsx';
-import { useToast } from '../../context/ToastContext.jsx';
+} from '../../../lib/colorPalettes.js';
+import { useAuth } from '../../../context/AuthContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
+import { useTheme } from '../../../context/ThemeContext.jsx';
+import { useToast } from '../../../context/ToastContext.jsx';
 
 /**
  * Derives a two-letter uppercase monogram from a display name or fallback.

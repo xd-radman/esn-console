@@ -8,12 +8,12 @@
 
 import { useMemo, useState } from 'react';
 import { Pencil, Plus, X } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
-import { useToast } from '../context/ToastContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import {
   buildDefaultProjectKpis,
   computeKpiValue,
-} from '../lib/csvSchema.js';
+} from '../../lib/csvSchema.js';
 import KpiConfigModal, { KPI_ICON_MAP } from './modals/KpiConfigModal.jsx';
 
 export default function SummaryStrip({

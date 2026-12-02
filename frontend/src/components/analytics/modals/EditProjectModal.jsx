@@ -24,7 +24,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
 
 // Curated 1.5px Lucide icon options matching `NewProjectModal.jsx` and `ProjectCard.jsx`
 const ICON_OPTIONS = [

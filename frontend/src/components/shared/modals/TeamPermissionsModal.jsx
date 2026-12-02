@@ -30,7 +30,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase.js';
+import { supabase } from '../../../lib/supabase.js';
 import {
   CUSTOM_ROLE_BASELINE_PERMISSIONS,
   PERMISSION_CATALOG,
@@ -40,12 +40,13 @@ import {
   getRoleLevel,
   getRoleMeta,
   normalizeRoleSlug,
+  resolveRoleDefaultPermissions,
   resolveUserPermissions,
   slugifyRoleName,
-} from '../../lib/roleHierarchy.js';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { useLang } from '../../context/LangContext.jsx';
-import { useToast } from '../../context/ToastContext.jsx';
+} from '../../../lib/roleHierarchy.js';
+import { useAuth } from '../../../context/AuthContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
+import { useToast } from '../../../context/ToastContext.jsx';
 
 /**
  * Derives a two-letter uppercase monogram from a member's full name or email.
@@ -63,14 +64,11 @@ function buildMemberInitials(fullName, email) {
 }
 
 /**
- * Normalizes a role's `default_permissions` object against `PERMISSION_CATALOG`.
+ * Normalizes a role's `default_permissions` object against `PERMISSION_CATALOG`,
+ * preserving built-in role defaults (such as `manage_buddy_matching`).
  */
-function normalizePermMap(rawMap = {}) {
-  const normalized = {};
-  for (const { key } of PERMISSION_CATALOG) {
-    normalized[key] = Boolean(rawMap?.[key]);
-  }
-  return normalized;
+function normalizePermMap(roleSlug, rawMap = {}) {
+  return resolveRoleDefaultPermissions(roleSlug, rawMap);
 }
 
 export default function TeamPermissionsModal({ isOpen, onClose }) {
@@ -360,7 +358,11 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
 
   // Effective staged permissions vs saved permissions for the selected user
   const stagedRoleDefaults = useMemo(
-    () => normalizePermMap(getRoleMeta(stagedRole, rolesMap)?.default_permissions),
+    () =>
+      normalizePermMap(
+        stagedRole,
+        getRoleMeta(stagedRole, rolesMap)?.default_permissions
+      ),
     [stagedRole, rolesMap]
   );
 
@@ -515,8 +517,9 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
     if (!canEditRole(actorRole, roleItem, rolesMap)) {
       return;
     }
-    setSelectedRoleSlug(normalizeRoleSlug(roleItem.slug));
-    setStagedRolePerms(normalizePermMap(roleItem.default_permissions));
+    const slug = normalizeRoleSlug(roleItem.slug);
+    setSelectedRoleSlug(slug);
+    setStagedRolePerms(normalizePermMap(slug, roleItem.default_permissions));
     setConfirmDeleteRole(false);
   };
 
@@ -525,7 +528,10 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
     if (!selectedRole) {
       return false;
     }
-    const saved = normalizePermMap(selectedRole.default_permissions);
+    const saved = normalizePermMap(
+      selectedRole.slug,
+      selectedRole.default_permissions
+    );
     return PERMISSION_CATALOG.some(
       ({ key }) => Boolean(stagedRolePerms[key]) !== Boolean(saved[key])
     );

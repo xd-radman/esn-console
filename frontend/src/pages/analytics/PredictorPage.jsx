@@ -1,7 +1,7 @@
 /**
- * PredictorPage.jsx — Dedicated Schema-Driven Predictive Analytics Studio (`/project/:projectId/predictor`)
+ * PredictorPage.jsx — Dedicated Schema-Driven Predictive Analytics Studio (`/analytics/project/:projectId/predictor`)
  * Replaces the legacy `PredictionSidebar` drawer with a full 12-column Swiss × Bento workspace:
- * - Enforces `use_retention_predictor` (redirecting unauthorized visitors to `/project/:projectId`)
+ * - Enforces `use_retention_predictor` (redirecting unauthorized visitors to `/analytics/project/:projectId`)
  *   and `canViewInactiveProjects` (matching `ProjectDashboard.jsx`).
  * - Resolves the active project's predictor schema via `getProjectModelSchema(project)` and
  *   renders a clean Swiss empty state when no model is configured.
@@ -30,13 +30,13 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useData } from '../context/DataContext.jsx';
-import { useLang } from '../context/LangContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
-import { useToast } from '../context/ToastContext.jsx';
-import { readChartTokens } from '../lib/chartUtils.js';
-import { getProjectModelSchema, runPrediction } from '../lib/mlApi.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useData } from '../../context/DataContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import { readChartTokens } from '../../lib/chartUtils.js';
+import { getProjectModelSchema, runPrediction } from '../../lib/mlApi.js';
 
 // Positive/negative boolean token sets used when inferring boolean field defaults from responses
 const TRUTHY_TOKENS = new Set(['yes', 'true', '1', 'evet', 'y', 'always', 'likely']);
@@ -583,7 +583,7 @@ export default function PredictorPage() {
       return;
     }
     showToast(t('dashboard.inactiveProjectRedirect'), 'info');
-    navigate('/', { replace: true });
+    navigate('/analytics', { replace: true });
   }, [isRestrictedInactive, navigate, showToast, t]);
 
   // Update a single controlled input field without clearing an existing prediction
@@ -687,7 +687,7 @@ export default function PredictorPage() {
   if (!authLoading && !canUsePredictor) {
     return (
       <Navigate
-        to={`/project/${encodeURIComponent(projectId ?? '')}`}
+        to={`/analytics/project/${encodeURIComponent(projectId ?? '')}`}
         replace
       />
     );
@@ -728,7 +728,7 @@ export default function PredictorPage() {
             <p className="placeholder-subtitle">{t('dashboard.notFoundSubtitle')}</p>
           </div>
           <footer className="hairline-top">
-            <Link to="/" className="btn">
+            <Link to="/analytics" className="btn">
               <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{t('common.backHome')}</span>
             </Link>
@@ -738,7 +738,7 @@ export default function PredictorPage() {
     );
   }
 
-  const analyticsPath = `/project/${encodeURIComponent(activeProject.id)}`;
+  const analyticsPath = `/analytics/project/${encodeURIComponent(activeProject.id)}`;
 
   // Empty State when no predictive model is configured for this project
   if (!schema) {

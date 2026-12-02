@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarChart3, Plus } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
 import ChartTile from './ChartTile.jsx';
 import AddGraphModal from './modals/AddGraphModal.jsx';
 

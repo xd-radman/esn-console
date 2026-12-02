@@ -1,7 +1,7 @@
 /* ==========================================================================
-   shell.css — Outer Application Frame & Route Placeholder Layouts
+   shell.css — Outer Application Frame & Suite Route Shell Layouts
    Modular stylesheet for the `.app-shell` viewport flex container and the
-   Step 1.2/1.3 placeholder cards rendered by `LandingPage` & `ProjectDashboard`.
+   centered Swiss × Bento shell cards (`SuiteHomePage` & `BuddyMatcherPage`).
    ========================================================================== */
 
 @layer components {
@@ -70,6 +70,15 @@
         font-weight: 600;
       }
     }
+  }
+
+  /* Wrapping action row inside Suite Home & Buddy Matcher shell cards */
+  .placeholder-module-links,
+  .placeholder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
   }
 
   /* Key/value definition strip showing the active `:projectId` URL parameter */

@@ -9,7 +9,7 @@
 
 import { useEffect, useRef } from 'react';
 import { AlertCircle, X } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
 
 export default function ErrorToast({ error, onDismiss }) {
   const { t } = useLang();

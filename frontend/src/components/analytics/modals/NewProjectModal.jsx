@@ -33,8 +33,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
-import { inferColumnsFromCSV, slugifyColumnKey } from '../../lib/csvSchema.js';
+import { useLang } from '../../../context/LangContext.jsx';
+import { inferColumnsFromCSV, slugifyColumnKey } from '../../../lib/csvSchema.js';
 
 // Curated 1.5px Lucide icon options exposed in the modal icon picker
 const ICON_OPTIONS = [

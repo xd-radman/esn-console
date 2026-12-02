@@ -17,8 +17,8 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 /**
  * Derives a two-letter uppercase monogram from the display name or fallback.
@@ -49,7 +49,9 @@ export default function ProfilePopover({
 
   const canManageRoles = hasPermission('manage_roles');
   const hasElevatedAccess =
-    hasPermission('manage_projects') || hasPermission('manage_roles');
+    hasPermission('manage_projects') ||
+    hasPermission('manage_buddy_matching') ||
+    hasPermission('manage_roles');
   const roleDisplayName = roleMeta?.name || t('auth.roleMember');
 
   // Reference to the popover card DOM node for outside-click detection

@@ -1,5 +1,5 @@
 /**
- * LandingPage.jsx — Full-Bleed Bento Project Directory (`/`) & New Project Flow
+ * AnalyticsDirectoryPage.jsx — Full-Bleed Bento Project Directory (`/analytics`) & New Project Flow
  * Reads synchronized `projects` from `DataContext`, renders a compact branded
  * hero bar with inline search, permission-aware status filter, and `+ New Project`
  * trigger, followed by a full-bleed Bento directory tray containing live Mini KPI
@@ -14,21 +14,21 @@ import {
   CircleCheck,
   FileText,
   FolderKanban,
-  LoaderCircle,
   Plus,
   Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useData } from '../context/DataContext.jsx';
-import ProjectCard from '../components/ProjectCard.jsx';
-import NewProjectModal from '../components/modals/NewProjectModal.jsx';
-import EditProjectModal from '../components/modals/EditProjectModal.jsx';
-import DeleteProjectModal from '../components/modals/DeleteProjectModal.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useData } from '../../context/DataContext.jsx';
+import { DirectorySkeleton } from '../../components/shared/Skeletons.jsx';
+import ProjectCard from '../../components/analytics/ProjectCard.jsx';
+import NewProjectModal from '../../components/analytics/modals/NewProjectModal.jsx';
+import EditProjectModal from '../../components/analytics/modals/EditProjectModal.jsx';
+import DeleteProjectModal from '../../components/analytics/modals/DeleteProjectModal.jsx';
 
-export default function LandingPage() {
+export default function AnalyticsDirectoryPage() {
   const { lang, t } = useLang();
   const navigate = useNavigate();
   const { hasPermission, canViewInactiveProjects } = useAuth();
@@ -57,7 +57,7 @@ export default function LandingPage() {
   const effectiveStatusFilter =
     statusFilter === 'inactive' && !canViewInactiveProjects ? 'all' : statusFilter;
 
-  // Keep browser tab title localized on `/`
+  // Keep browser tab title localized on `/analytics`
   useEffect(() => {
     document.title = t('landing.pageTitle');
   }, [t]);
@@ -132,7 +132,7 @@ export default function LandingPage() {
       const created = await createProject(projectPayload);
       if (created) {
         setIsModalOpen(false);
-        navigate(`/project/${encodeURIComponent(created.id)}`);
+        navigate(`/analytics/project/${encodeURIComponent(created.id)}`);
       }
       return created;
     },
@@ -248,34 +248,11 @@ export default function LandingPage() {
 
         {/* Loading skeletons, fetch error banner, or Full-Bleed Bento Directory Tray */}
         {isLoading && projects.length === 0 ? (
-          <section
-            className="landing-bento-directory"
-            role="status"
-            aria-live="polite"
-          >
-            <div className="bento-card workspace-loading-bar">
-              <LoaderCircle
-                size={16}
-                strokeWidth={1.5}
-                aria-hidden="true"
-                className="auth-spinner"
-              />
-              <span className="font-mono-label">
-                {isSeeding ? t('toast.seedingWorkspace') : t('toast.loadingDirectory')}
-              </span>
-            </div>
-
-            <div className="skeleton-grid" aria-hidden="true">
-              {[0, 1, 2].map((slot) => (
-                <div key={slot} className="bento-card skeleton-card">
-                  <div className="skeleton-bar short" />
-                  <div className="skeleton-bar medium" />
-                  <div className="skeleton-bar full" />
-                  <div className="skeleton-bar short" />
-                </div>
-              ))}
-            </div>
-          </section>
+          <DirectorySkeleton
+            message={
+              isSeeding ? t('toast.seedingWorkspace') : t('toast.loadingDirectory')
+            }
+          />
         ) : (
           <>
             {loadError && (

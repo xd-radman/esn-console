@@ -25,12 +25,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
-import { useToast } from '../../context/ToastContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
+import { useToast } from '../../../context/ToastContext.jsx';
 import {
   slugifyColumnKey,
   validateSchemaChanges,
-} from '../../lib/csvSchema.js';
+} from '../../../lib/csvSchema.js';
 
 /**
  * Clones saved `project.config.columns` into editable staged rows with stable `_uid`s.

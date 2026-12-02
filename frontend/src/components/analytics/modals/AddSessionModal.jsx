@@ -9,9 +9,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Papa from 'papaparse';
 import { AlertCircle, FileSpreadsheet, Plus, Upload, X } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
-import { useToast } from '../../context/ToastContext.jsx';
-import { validateCSVHeadersAgainstSchema } from '../../lib/csvSchema.js';
+import { useLang } from '../../../context/LangContext.jsx';
+import { useToast } from '../../../context/ToastContext.jsx';
+import { validateCSVHeadersAgainstSchema } from '../../../lib/csvSchema.js';
 
 /**
  * Returns today's local calendar date formatted as `YYYY-MM-DD` for `<input type="date">`.

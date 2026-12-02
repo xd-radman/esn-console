@@ -19,8 +19,8 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
-import { getActiveColumns, resolveGraphConfig } from '../../lib/csvSchema.js';
+import { useLang } from '../../../context/LangContext.jsx';
+import { getActiveColumns, resolveGraphConfig } from '../../../lib/csvSchema.js';
 
 const STYLE_OPTIONS = [
   { key: 'bar', Icon: BarChart3 },

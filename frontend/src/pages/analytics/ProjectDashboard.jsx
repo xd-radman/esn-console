@@ -1,5 +1,5 @@
 /**
- * ProjectDashboard.jsx — Project Analytics Workspace (`/project/:projectId`)
+ * ProjectDashboard.jsx — Project Analytics Workspace (`/analytics/project/:projectId`)
  * Connects `DataContext` to:
  * 1. Dashboard Header: project code, Newsreader title, Inter subtitle, and synchronized `StatusSelect`.
  * 2. Session Management Toolbar: session filter dropdown, `+ Add Session`, `Delete Session`,
@@ -29,25 +29,25 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useData } from '../context/DataContext.jsx';
-import { useToast } from '../context/ToastContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useData } from '../../context/DataContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import {
   buildDefaultProjectKpis,
   getActiveColumns,
   normalizeRowToSchema,
   validateCSVHeadersAgainstSchema,
-} from '../lib/csvSchema.js';
-import StatusSelect from '../components/StatusSelect.jsx';
-import SummaryStrip from '../components/SummaryStrip.jsx';
-import ChartGrid from '../components/ChartGrid.jsx';
-import FeedbackTable from '../components/FeedbackTable.jsx';
-import AddSessionModal from '../components/modals/AddSessionModal.jsx';
-import DeleteSessionModal from '../components/modals/DeleteSessionModal.jsx';
-import EditProjectModal from '../components/modals/EditProjectModal.jsx';
-import DeleteProjectModal from '../components/modals/DeleteProjectModal.jsx';
-import ProjectColumnsModal from '../components/modals/ProjectColumnsModal.jsx';
+} from '../../lib/csvSchema.js';
+import StatusSelect from '../../components/analytics/StatusSelect.jsx';
+import SummaryStrip from '../../components/analytics/SummaryStrip.jsx';
+import ChartGrid from '../../components/analytics/ChartGrid.jsx';
+import FeedbackTable from '../../components/analytics/FeedbackTable.jsx';
+import AddSessionModal from '../../components/analytics/modals/AddSessionModal.jsx';
+import DeleteSessionModal from '../../components/analytics/modals/DeleteSessionModal.jsx';
+import EditProjectModal from '../../components/analytics/modals/EditProjectModal.jsx';
+import DeleteProjectModal from '../../components/analytics/modals/DeleteProjectModal.jsx';
+import ProjectColumnsModal from '../../components/analytics/modals/ProjectColumnsModal.jsx';
 
 // Fallback sample pools used by `+ Add Demo Response` when a dynamic column has no prior values
 const DEMO_CATEGORY_FALLBACK = ['Option A', 'Option B', 'Option C'];
@@ -511,7 +511,7 @@ export default function ProjectDashboard() {
       const ok = await deleteProject(targetProjectId);
       if (ok) {
         setIsDeleteProjectModalOpen(false);
-        navigate('/', { replace: true });
+        navigate('/analytics', { replace: true });
       }
       return ok;
     },
@@ -621,7 +621,7 @@ export default function ProjectDashboard() {
     t,
   ]);
 
-  // Redirect non-leadership users cleanly to `/` if they open an inactive project URL directly
+  // Redirect non-leadership users cleanly to `/analytics` if they open an inactive project URL directly
   const isRestrictedInactive =
     !authLoading &&
     Boolean(activeProject) &&
@@ -633,7 +633,7 @@ export default function ProjectDashboard() {
       return;
     }
     showToast(t('dashboard.inactiveProjectRedirect'), 'info');
-    navigate('/', { replace: true });
+    navigate('/analytics', { replace: true });
   }, [isRestrictedInactive, navigate, showToast, t]);
 
   // Wait for Supabase initial fetch before deciding a project slug is unknown
@@ -671,7 +671,7 @@ export default function ProjectDashboard() {
             <p className="placeholder-subtitle">{t('dashboard.notFoundSubtitle')}</p>
           </div>
           <footer className="hairline-top">
-            <Link to="/" className="btn">
+            <Link to="/analytics" className="btn">
               <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
               <span>{t('common.backHome')}</span>
             </Link>

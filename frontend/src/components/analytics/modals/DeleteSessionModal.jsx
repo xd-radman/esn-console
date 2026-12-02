@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { AlertTriangle, CalendarRange, Trash2, X } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
 
 export default function DeleteSessionModal({
   isOpen,

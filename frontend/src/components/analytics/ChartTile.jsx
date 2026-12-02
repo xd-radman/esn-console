@@ -23,10 +23,10 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext.jsx';
-import { useLang } from '../context/LangContext.jsx';
-import { buildChartConfig } from '../lib/chartUtils.js';
-import { resolveGraphConfig } from '../lib/csvSchema.js';
+import { useTheme } from '../../context/ThemeContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
+import { buildChartConfig } from '../../lib/chartUtils.js';
+import { resolveGraphConfig } from '../../lib/csvSchema.js';
 
 const ALLOWED_SPANS = new Set([4, 6, 8, 12]);
 

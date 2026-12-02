@@ -7,7 +7,7 @@
  * - Metric Footer: hairline divider, two stacked metric blocks (`SESSIONS` &
  *   `RESPONSES`) on the left, and a directional `ArrowRight` cue on the far right
  * Uses the stretched-link pattern (`.card-link::after`) plus card `onClick` guard
- * so the full tile navigates to `/project/:id` while `StatusSelect` stays independent.
+ * so the full tile navigates to `/analytics/project/:id` while `StatusSelect` stays independent.
  */
 
 import { Link, useNavigate } from 'react-router-dom';
@@ -23,7 +23,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
 import StatusSelect from './StatusSelect.jsx';
 
 // Maps `project.iconKey` values from `initialProjects.js` / `NewProjectModal` to 1.5px Lucide icons
@@ -51,7 +51,7 @@ export default function ProjectCard({
   // Select localized metadata (`en` or `tr`) with safe English fallback
   const copy = project[lang] ?? project.en;
   const IconComponent = PROJECT_ICONS[project.iconKey] ?? FolderKanban;
-  const targetPath = `/project/${encodeURIComponent(project.id)}`;
+  const targetPath = `/analytics/project/${encodeURIComponent(project.id)}`;
 
   // Fallback card click handler ignoring clicks originating from interactive child controls
   const handleCardClick = (event) => {

@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CircleCheck, Info, X } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
+import { useLang } from '../../context/LangContext.jsx';
 
 export default function ToastViewport({ toasts = [], onDismiss }) {
   const { t } = useLang();

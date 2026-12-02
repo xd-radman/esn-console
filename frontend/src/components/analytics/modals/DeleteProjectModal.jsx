@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useLang } from '../../context/LangContext.jsx';
+import { useLang } from '../../../context/LangContext.jsx';
 
 export default function DeleteProjectModal({
   isOpen,

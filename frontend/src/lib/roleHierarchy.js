@@ -43,6 +43,11 @@ export const PERMISSION_CATALOG = [
     descKey: 'permissions.use_predictor.desc',
   },
   {
+    key: 'manage_buddy_matching',
+    labelKey: 'permissions.manage_buddy_matching.label',
+    descKey: 'permissions.manage_buddy_matching.desc',
+  },
+  {
     key: 'manage_roles',
     labelKey: 'permissions.manage_roles.label',
     descKey: 'permissions.manage_roles.desc',
@@ -58,8 +63,25 @@ export const CUSTOM_ROLE_BASELINE_PERMISSIONS = {
   manage_sessions: false,
   manage_responses: false,
   manage_graphs: false,
+  manage_buddy_matching: false,
   manage_roles: false,
 };
+
+// Leadership & coordinator role slugs granted `manage_buddy_matching` by default
+export const BUDDY_MATCHING_DEFAULT_ROLES = new Set([
+  'owner',
+  'admin',
+  'president',
+  'vice_president',
+  'vice-president',
+  'vp',
+  'pm',
+  'project_manager',
+  'social_coordinator',
+  'buddy_coordinator',
+  'wpa',
+  'web_project_admin',
+]);
 
 // Helper maps for all-true (Owner / top leadership fallback) and all-false (Pending / New Member)
 const ALL_PERMISSIONS_TRUE = Object.fromEntries(
@@ -99,6 +121,36 @@ export const FALLBACK_ROLES_MAP = {
     level: 80,
     is_system: true,
     default_permissions: { ...ALL_PERMISSIONS_TRUE },
+  },
+  pm: {
+    slug: 'pm',
+    name: 'Project Manager',
+    level: 60,
+    is_system: true,
+    default_permissions: {
+      ...ALL_PERMISSIONS_TRUE,
+      manage_roles: false,
+    },
+  },
+  social_coordinator: {
+    slug: 'social_coordinator',
+    name: 'Social Coordinator',
+    level: 60,
+    is_system: true,
+    default_permissions: {
+      ...ALL_PERMISSIONS_TRUE,
+      manage_roles: false,
+    },
+  },
+  wpa: {
+    slug: 'wpa',
+    name: 'Web Project Admin',
+    level: 60,
+    is_system: true,
+    default_permissions: {
+      ...ALL_PERMISSIONS_TRUE,
+      manage_roles: false,
+    },
   },
   visitor: {
     slug: 'visitor',
@@ -198,6 +250,33 @@ export function getRoleLevel(roleSlug, rolesMap = {}) {
 }
 
 /**
+ * Normalizes a role's `default_permissions` map against `PERMISSION_CATALOG`,
+ * applying default `manage_buddy_matching` access for designated leadership and
+ * coordinator roles when an older database row has not explicitly set that key yet.
+ */
+export function resolveRoleDefaultPermissions(roleSlug, rawDefaults = {}) {
+  const slug = normalizeRoleSlug(roleSlug);
+  const safeDefaults =
+    rawDefaults && typeof rawDefaults === 'object' ? rawDefaults : {};
+  const normalized = {};
+
+  for (const { key } of PERMISSION_CATALOG) {
+    if (Object.hasOwn(safeDefaults, key) && typeof safeDefaults[key] === 'boolean') {
+      normalized[key] = safeDefaults[key];
+    } else if (
+      key === 'manage_buddy_matching' &&
+      BUDDY_MATCHING_DEFAULT_ROLES.has(slug)
+    ) {
+      normalized[key] = true;
+    } else {
+      normalized[key] = Boolean(safeDefaults[key]);
+    }
+  }
+
+  return normalized;
+}
+
+/**
  * Resolves the effective permission map for a user profile:
  * - `owner` always receives `true` for every permission in `PERMISSION_CATALOG`.
  * - All other roles merge `rolesMap[profile.role].default_permissions` with any
@@ -209,7 +288,10 @@ export function resolveUserPermissions(profile, rolesMap = {}) {
     return { ...ALL_PERMISSIONS_TRUE };
   }
 
-  const roleDefaults = getRoleMeta(slug, rolesMap)?.default_permissions ?? {};
+  const roleDefaults = resolveRoleDefaultPermissions(
+    slug,
+    getRoleMeta(slug, rolesMap)?.default_permissions
+  );
   const userOverrides =
     profile?.permissions && typeof profile.permissions === 'object'
       ? profile.permissions

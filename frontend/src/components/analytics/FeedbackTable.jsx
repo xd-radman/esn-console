@@ -28,9 +28,9 @@ import {
   SearchX,
   X,
 } from 'lucide-react';
-import { useLang } from '../context/LangContext.jsx';
-import { getActiveColumns } from '../lib/csvSchema.js';
-import { translateCellValue, translateColumnLabel } from '../lib/csvTranslations.js';
+import { useLang } from '../../context/LangContext.jsx';
+import { getActiveColumns } from '../../lib/csvSchema.js';
+import { translateCellValue, translateColumnLabel } from '../../lib/csvTranslations.js';
 
 const PAGE_SIZE_OPTIONS = [25, 50];
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   header.css — Persistent Global Navbar, Segmented Toggle & ProfilePopover
+   header.css — Persistent Global Navbar, Module Switcher & ProfilePopover
    Styles `Header.jsx` and `ProfilePopover.jsx` inside `@layer components`
    using design tokens from `tokens.css` and official ESN brand accents.
    ========================================================================== */
@@ -68,6 +68,181 @@
       line-height: 1;
       white-space: nowrap;
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     Module Switcher — Swiss Pill Trigger & Anchored Workspace Dropdown
+     ------------------------------------------------------------------------ */
+  .module-switcher-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .module-switcher-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-block-size: 2.25rem;
+    padding-block: 0.35rem;
+    padding-inline: 0.7rem 0.6rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: var(--transition-theme);
+
+    & .module-switcher-icon {
+      color: var(--accent-primary-ink);
+      flex-shrink: 0;
+    }
+
+    & .module-switcher-label {
+      max-inline-size: 14rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .module-switcher-chevron {
+      color: var(--ink-muted);
+      flex-shrink: 0;
+      transition: transform 160ms ease;
+    }
+
+    &:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    &[aria-expanded="true"] {
+      background-color: var(--accent-primary-soft);
+      border-color: var(--accent-primary-border);
+      color: var(--ink-primary);
+
+      & .module-switcher-chevron {
+        transform: rotate(180deg);
+        color: var(--accent-primary-ink);
+      }
+    }
+  }
+
+  .module-switcher-popover {
+    position: absolute;
+    inset-block-start: calc(100% + 0.55rem);
+    inset-inline-start: 0;
+    z-index: 60;
+    inline-size: min(21.5rem, calc(100dvw - 2 * var(--page-gutter)));
+    padding: 0.625rem;
+    box-shadow: var(--shadow-popover);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .module-switcher-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .module-switcher-heading {
+    padding-inline: 0.55rem;
+    padding-block-start: 0.125rem;
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  .module-switcher-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1875rem;
+  }
+
+  .module-switcher-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.6rem;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    color: var(--ink-primary);
+    transition: var(--transition-theme);
+
+    &:hover:not(.is-active) {
+      background-color: var(--bg-hover);
+    }
+
+    /* Current page / active module indicator with non-color start bar + check icon */
+    &.is-active,
+    &[aria-current="page"],
+    &[aria-current="true"] {
+      background-color: var(--accent-primary-soft);
+      border-color: var(--accent-primary-border);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.35rem;
+        inset-inline-start: 0;
+        border-inline-start: 2px solid var(--accent-primary);
+        border-radius: var(--radius-pill);
+      }
+
+      & .module-item-icon {
+        background-color: var(--bg-elevated);
+        border-color: var(--accent-primary-border);
+        color: var(--accent-primary-ink);
+      }
+    }
+  }
+
+  .module-item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+  }
+
+  .module-item-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    flex: 1;
+  }
+
+  .module-item-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink-primary);
+  }
+
+  .module-item-subtitle {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .module-item-check {
+    color: var(--accent-primary-ink);
+    flex-shrink: 0;
   }
 
   /* Dashboard-only toolbar (`All Projects`, Project Switcher, Sidebar toggle) */
@@ -477,7 +652,7 @@
     }
   }
 
-  /* Compact secondary button text on narrow mobile screens while keeping accessible names */
+  /* Compact secondary button text & wrap project controls cleanly below 640px (`40rem`) */
   @media (max-width: 40rem) {
     .header-theme-label {
       position: absolute;
@@ -490,6 +665,29 @@
 
     .header-divider {
       display: none;
+    }
+
+    .module-switcher-trigger {
+      padding-inline: 0.55rem 0.45rem;
+      font-size: 0.8125rem;
+
+      & .module-switcher-label {
+        max-inline-size: 8.75rem;
+      }
+    }
+
+    /* Keep the Module Switcher popover horizontally centered inside mobile gutters */
+    .module-switcher-popover {
+      position: fixed;
+      inset-block-start: 3.75rem;
+      inset-inline: var(--page-gutter);
+      inline-size: auto;
+    }
+
+    .dashboard-nav {
+      flex-basis: 100%;
+      padding-block-start: 0.35rem;
+      border-block-start: 1px solid var(--border-subtle);
     }
 
     .view-switcher-link {
@@ -506,6 +704,8 @@
       min-inline-size: 2.5rem;
     }
 
+    .module-switcher-trigger,
+    .module-switcher-item,
     .project-switcher-select,
     .profile-trigger,
     .profile-action-btn {
@@ -522,6 +722,9 @@
     :where(
       .site-header,
       .brand-button,
+      .module-switcher-trigger,
+      .module-switcher-trigger .module-switcher-chevron,
+      .module-switcher-item,
       .project-switcher-select,
       .segmented-control > button,
       .view-switcher-link,
@@ -534,6 +737,8 @@
 
   /* High-contrast / Forced Colors Mode support */
   @media (forced-colors: active) {
+    .module-switcher-trigger,
+    .module-switcher-popover,
     .project-switcher-select,
     .segmented-control,
     .view-switcher,
@@ -543,11 +748,17 @@
       border-color: CanvasText;
     }
 
+    .module-switcher-trigger[aria-expanded="true"],
+    .module-switcher-item.is-active,
     .segmented-control > button[aria-pressed="true"],
     .view-switcher-link[aria-current="page"],
     .profile-trigger[aria-expanded="true"] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
+    }
+
+    .module-switcher-item.is-active::before {
+      border-inline-start-color: Highlight;
     }
 
     .view-switcher-link[aria-current="page"]::after {

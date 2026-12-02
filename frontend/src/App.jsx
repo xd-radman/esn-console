@@ -1,20 +1,23 @@
 /**
- * App.jsx — Root Application Shell, Protected Routes & Client-Side Route Table
+ * App.jsx — Root ESN Suite Application Shell, Protected Routes & Legacy Redirects
  * Renders the persistent `<Header />` on authenticated routes above `<Routes>`.
- * Protects `/`, `/project/:projectId`, and `/project/:projectId/predictor` via
- * `ProtectedRoute` so unauthenticated users are redirected to `/login`.
+ * Protects Suite Home (`/`), Survey & ML Analytics (`/analytics/*`), and Buddy
+ * Matching (`/buddy-matcher`) via `ProtectedRoute`, while preserving bookmark
+ * compatibility from legacy `/project/:projectId` paths.
  */
 
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useAuth } from './context/AuthContext.jsx';
 import { useData } from './context/DataContext.jsx';
 import { useLang } from './context/LangContext.jsx';
-import Header from './components/Header.jsx';
-import ErrorToast from './components/ErrorToast.jsx';
-import LandingPage from './pages/LandingPage.jsx';
-import ProjectDashboard from './pages/ProjectDashboard.jsx';
-import PredictorPage from './pages/PredictorPage.jsx';
+import Header from './components/shared/Header.jsx';
+import ErrorToast from './components/shared/ErrorToast.jsx';
+import SuiteHomePage from './pages/SuiteHomePage.jsx';
+import AnalyticsDirectoryPage from './pages/analytics/AnalyticsDirectoryPage.jsx';
+import ProjectDashboard from './pages/analytics/ProjectDashboard.jsx';
+import PredictorPage from './pages/analytics/PredictorPage.jsx';
+import BuddyMatcherPage from './pages/buddy/BuddyMatcherPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import AccessPendingPage from './pages/AccessPendingPage.jsx';
 
@@ -55,6 +58,16 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+/**
+ * Redirects legacy `/project/:projectId` and `/project/:projectId/predictor`
+ * bookmarks cleanly to `/analytics/project/:projectId` while preserving `:projectId`.
+ */
+function LegacyProjectRedirect({ suffix = '' }) {
+  const { projectId } = useParams();
+  const encodedId = encodeURIComponent(projectId ?? '');
+  return <Navigate to={`/analytics/project/${encodedId}${suffix}`} replace />;
+}
+
 export default function App() {
   const location = useLocation();
   const { user, loading } = useAuth();
@@ -67,19 +80,31 @@ export default function App() {
     <div className="app-shell">
       {showHeader && <Header />}
 
-      {/* Client-side route table with auth protection on workspace routes */}
+      {/* Modular ESN Suite route table with auth protection & legacy redirects */}
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+
+        {/* Suite Home Launcher (`/`) */}
         <Route
           path="/"
           element={
             <ProtectedRoute>
-              <LandingPage />
+              <SuiteHomePage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Module 1: Survey & ML Analytics (`/analytics/*`) */}
+        <Route
+          path="/analytics"
+          element={
+            <ProtectedRoute>
+              <AnalyticsDirectoryPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/project/:projectId"
+          path="/analytics/project/:projectId"
           element={
             <ProtectedRoute>
               <ProjectDashboard />
@@ -87,13 +112,31 @@ export default function App() {
           }
         />
         <Route
-          path="/project/:projectId/predictor"
+          path="/analytics/project/:projectId/predictor"
           element={
             <ProtectedRoute>
               <PredictorPage />
             </ProtectedRoute>
           }
         />
+
+        {/* Module 2: Buddy Matching System (`/buddy-matcher`) */}
+        <Route
+          path="/buddy-matcher"
+          element={
+            <ProtectedRoute>
+              <BuddyMatcherPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Legacy bookmark redirects (`/project/:projectId` -> `/analytics/project/:projectId`) */}
+        <Route path="/project/:projectId" element={<LegacyProjectRedirect />} />
+        <Route
+          path="/project/:projectId/predictor"
+          element={<LegacyProjectRedirect suffix="/predictor" />}
+        />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
