@@ -72,6 +72,7 @@ export default function Header() {
   );
 
   const canViewWorkspace = hasPermission('view_workspace');
+  const canViewAnalytics = hasPermission('view_analytics');
   const canUsePredictor = hasPermission('use_retention_predictor');
   const canManageRoles = hasPermission('manage_roles');
 
@@ -110,7 +111,8 @@ export default function Header() {
   const profileTriggerRef = useRef(null);
 
   // Parse `/analytics/project/:projectId` (and optional `/predictor` suffix) when inside a project
-  const isAnalyticsProjectRoute = location.pathname.startsWith('/analytics/project/');
+  const isAnalyticsProjectRoute =
+    canViewAnalytics && location.pathname.startsWith('/analytics/project/');
   const projectMatch = isAnalyticsProjectRoute
     ? location.pathname.match(/^\/analytics\/project\/([^/]+)(\/predictor)?\/?$/)
     : null;

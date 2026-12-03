@@ -61,18 +61,23 @@ export default function SuiteHomePage() {
   const upcomingHeadingId = useId();
 
   const canManageRoles = hasPermission('manage_roles');
-  const canManageBuddies = hasPermission('manage_buddy_matching');
+  const canViewAnalytics = hasPermission('view_analytics');
+  const canViewBuddySystem = hasPermission('view_buddy_system');
   const hasElevatedAccess =
-    hasPermission('manage_projects') || canManageBuddies || canManageRoles;
+    hasPermission('manage_projects') ||
+    hasPermission('manage_buddy_cohorts') ||
+    hasPermission('manage_buddy_rosters') ||
+    hasPermission('manage_buddy_matches') ||
+    canManageRoles;
 
   // Keep browser tab title synchronized with active language on `/`
   useEffect(() => {
     document.title = t('suite.pageTitle');
   }, [t]);
 
-  // Query live `buddy_cohorts` and `buddy_matches` totals for permitted coordinators
+  // Query live `buddy_cohorts` and `buddy_matches` totals for permitted viewers
   useEffect(() => {
-    if (!supabase || !canManageBuddies) {
+    if (!supabase || !canViewBuddySystem) {
       return undefined;
     }
 
@@ -109,7 +114,7 @@ export default function SuiteHomePage() {
     return () => {
       isActive = false;
     };
-  }, [canManageBuddies]);
+  }, [canViewBuddySystem]);
 
   // Resolve permitted active modules and planned `comingSoon` modules from registry
   const accessibleModules = useMemo(
@@ -227,23 +232,27 @@ export default function SuiteHomePage() {
                 </span>
               </div>
 
-              <div className="suite-stat-pill">
-                <FolderKanban size={13} strokeWidth={1.5} aria-hidden="true" />
-                <span className="suite-stat-label">{t('suite.statProjects')}</span>
-                <span className="suite-stat-value">
-                  {isHydratingAnalytics ? '—' : analyticsStats.projectsCount}
-                </span>
-              </div>
+              {canViewAnalytics && (
+                <>
+                  <div className="suite-stat-pill">
+                    <FolderKanban size={13} strokeWidth={1.5} aria-hidden="true" />
+                    <span className="suite-stat-label">{t('suite.statProjects')}</span>
+                    <span className="suite-stat-value">
+                      {isHydratingAnalytics ? '—' : analyticsStats.projectsCount}
+                    </span>
+                  </div>
 
-              <div className="suite-stat-pill">
-                <FileText size={13} strokeWidth={1.5} aria-hidden="true" />
-                <span className="suite-stat-label">
-                  {t('suite.statResponses')}
-                </span>
-                <span className="suite-stat-value">
-                  {isHydratingAnalytics ? '—' : analyticsStats.responsesCount}
-                </span>
-              </div>
+                  <div className="suite-stat-pill">
+                    <FileText size={13} strokeWidth={1.5} aria-hidden="true" />
+                    <span className="suite-stat-label">
+                      {t('suite.statResponses')}
+                    </span>
+                    <span className="suite-stat-value">
+                      {isHydratingAnalytics ? '—' : analyticsStats.responsesCount}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {canManageRoles && (

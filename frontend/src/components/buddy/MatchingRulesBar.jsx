@@ -44,6 +44,7 @@ export default function MatchingRulesBar({
   isRunning = false,
   lockedCount = 0,
   hasBothRosters = false,
+  canManageMatches = true,
 }) {
   const { t } = useLang();
   const idPrefix = useId();
@@ -68,7 +69,7 @@ export default function MatchingRulesBar({
   }, [weights]);
 
   const isBusy = isRunning || isSavingWeights;
-  const canRun = hasBothRosters && weightSum > 0 && !isBusy;
+  const canRun = canManageMatches && hasBothRosters && weightSum > 0 && !isBusy;
 
   // Explicit submit action only (sliders never auto-run matching)
   const handleSubmit = (event) => {
@@ -101,8 +102,8 @@ export default function MatchingRulesBar({
         aria-labelledby={headingId}
         onSubmit={handleSubmit}
       >
-        {/* 4 Weight Sliders */}
-        <fieldset className="buddy-rules-fieldset" disabled={isBusy}>
+        {/* 4 Weight Sliders (disabled in read-only mode) */}
+        <fieldset className="buddy-rules-fieldset" disabled={isBusy || !canManageMatches}>
           <legend className="sr-only">{t('buddy.rules.legend')}</legend>
 
           <div className="buddy-rules-grid">
@@ -155,79 +156,87 @@ export default function MatchingRulesBar({
         {/* Footer: status notes + actions */}
         <div className="buddy-rules-footer">
           <div className="buddy-rules-notes" aria-live="polite">
+            {!canManageMatches && (
+              <span className="font-mono-label buddy-rules-note">
+                <Lock size={12} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('buddy.readOnlyNotice')}</span>
+              </span>
+            )}
             {lockedCount > 0 && (
               <span className="font-mono-label buddy-rules-note">
                 <Lock size={12} strokeWidth={1.5} aria-hidden="true" />
                 <span>{t('buddy.rules.lockedNote', { count: lockedCount })}</span>
               </span>
             )}
-            {hasUnsavedChanges && (
+            {canManageMatches && hasUnsavedChanges && (
               <span className="font-mono-label buddy-rules-note is-accent">
                 {t('buddy.rules.unsavedNote')}
               </span>
             )}
-            {!hasBothRosters && (
+            {canManageMatches && !hasBothRosters && (
               <span className="font-mono-label buddy-rules-note is-warning">
                 {t('buddy.rules.emptyRosterNote')}
               </span>
             )}
-            {weightSum === 0 && (
+            {canManageMatches && weightSum === 0 && (
               <span className="font-mono-label buddy-rules-note is-warning">
                 {t('buddy.rules.zeroWeightsNote')}
               </span>
             )}
           </div>
 
-          <div className="buddy-rules-actions">
-            <button
-              type="button"
-              className="btn buddy-compact-btn"
-              disabled={isBusy}
-              onClick={onResetWeights}
-            >
-              <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>{t('buddy.rules.resetBtn')}</span>
-            </button>
+          {canManageMatches && (
+            <div className="buddy-rules-actions">
+              <button
+                type="button"
+                className="btn buddy-compact-btn"
+                disabled={isBusy}
+                onClick={onResetWeights}
+              >
+                <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('buddy.rules.resetBtn')}</span>
+              </button>
 
-            <button
-              type="button"
-              className="btn buddy-compact-btn"
-              disabled={isBusy || !hasUnsavedChanges}
-              onClick={onSaveWeights}
-            >
-              {isSavingWeights ? (
-                <LoaderCircle
-                  size={14}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className="auth-spinner"
-                />
-              ) : (
-                <Save size={14} strokeWidth={1.5} aria-hidden="true" />
-              )}
-              <span>
-                {isSavingWeights
-                  ? t('buddy.rules.savingWeightsBtn')
-                  : t('buddy.rules.saveWeightsBtn')}
-              </span>
-            </button>
+              <button
+                type="button"
+                className="btn buddy-compact-btn"
+                disabled={isBusy || !hasUnsavedChanges}
+                onClick={onSaveWeights}
+              >
+                {isSavingWeights ? (
+                  <LoaderCircle
+                    size={14}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="auth-spinner"
+                  />
+                ) : (
+                  <Save size={14} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>
+                  {isSavingWeights
+                    ? t('buddy.rules.savingWeightsBtn')
+                    : t('buddy.rules.saveWeightsBtn')}
+                </span>
+              </button>
 
-            <button type="submit" className="btn primary buddy-run-btn" disabled={!canRun}>
-              {isRunning ? (
-                <LoaderCircle
-                  size={15}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className="auth-spinner"
-                />
-              ) : (
-                <Sparkles size={15} strokeWidth={1.5} aria-hidden="true" />
-              )}
-              <span>
-                {isRunning ? t('buddy.rules.runningBtn') : t('buddy.rules.runBtn')}
-              </span>
-            </button>
-          </div>
+              <button type="submit" className="btn primary buddy-run-btn" disabled={!canRun}>
+                {isRunning ? (
+                  <LoaderCircle
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="auth-spinner"
+                  />
+                ) : (
+                  <Sparkles size={15} strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>
+                  {isRunning ? t('buddy.rules.runningBtn') : t('buddy.rules.runBtn')}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </form>
     </section>

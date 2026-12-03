@@ -42,6 +42,7 @@ export default function CohortHeader({
   onOpenNewCohort,
   isUpdatingStatus = false,
   isDeletingCohort = false,
+  canManageCohorts = true,
 }) {
   const { t } = useLang();
 
@@ -224,96 +225,113 @@ export default function CohortHeader({
                   />
                 </div>
 
-                {/* Live Cohort Status Pill Dropdown (`draft` | `active` | `archived`) */}
+                {/* Cohort Status Pill: interactive dropdown if permitted, else static read-only badge */}
                 <div
                   ref={statusWrapRef}
                   className={`buddy-status-pill status-${currentStatus}`}
-                  onBlur={handleStatusBlur}
+                  onBlur={canManageCohorts ? handleStatusBlur : undefined}
                 >
-                  <button
-                    ref={statusTriggerRef}
-                    type="button"
-                    className="buddy-status-trigger"
-                    disabled={isUpdatingStatus}
-                    aria-expanded={isStatusOpen}
-                    aria-controls={statusMenuId}
-                    aria-label={t('buddy.statusSelectLabel', {
-                      title: selectedCohort.title,
-                    })}
-                    onClick={() => setIsStatusOpen((prev) => !prev)}
-                  >
-                    <ActiveStatusIcon
-                      size={13}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                    />
-                    <span className="buddy-status-label">
-                      {t(`buddy.statuses.${currentStatus}`)}
-                    </span>
-                    <ChevronDown
-                      size={13}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                      className="buddy-status-chevron"
-                    />
-                  </button>
+                  {canManageCohorts ? (
+                    <>
+                      <button
+                        ref={statusTriggerRef}
+                        type="button"
+                        className="buddy-status-trigger"
+                        disabled={isUpdatingStatus}
+                        aria-expanded={isStatusOpen}
+                        aria-controls={statusMenuId}
+                        aria-label={t('buddy.statusSelectLabel', {
+                          title: selectedCohort.title,
+                        })}
+                        onClick={() => setIsStatusOpen((prev) => !prev)}
+                      >
+                        <ActiveStatusIcon
+                          size={13}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                        <span className="buddy-status-label">
+                          {t(`buddy.statuses.${currentStatus}`)}
+                        </span>
+                        <ChevronDown
+                          size={13}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="buddy-status-chevron"
+                        />
+                      </button>
 
-                  {isStatusOpen && (
-                    <div
-                      id={statusMenuId}
-                      className="buddy-status-menu bento-card elevated"
-                    >
-                      {COHORT_STATUS_OPTIONS.map(({ key, Icon }) => {
-                        const isCurrent = key === currentStatus;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={`buddy-status-option ${
-                              isCurrent ? 'is-selected' : ''
-                            }`}
-                            onClick={() => {
-                              setIsStatusOpen(false);
-                              if (!isCurrent) {
-                                onUpdateStatus?.(selectedCohort, key);
-                              }
-                            }}
-                          >
-                            <Icon
-                              size={14}
-                              strokeWidth={1.5}
-                              aria-hidden="true"
-                            />
-                            <span>{t(`buddy.statuses.${key}`)}</span>
-                            {isCurrent && (
-                              <Check
-                                size={14}
-                                strokeWidth={1.5}
-                                aria-hidden="true"
-                                className="buddy-status-option-check"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                      {isStatusOpen && (
+                        <div
+                          id={statusMenuId}
+                          className="buddy-status-menu bento-card elevated"
+                        >
+                          {COHORT_STATUS_OPTIONS.map(({ key, Icon }) => {
+                            const isCurrent = key === currentStatus;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className={`buddy-status-option ${
+                                  isCurrent ? 'is-selected' : ''
+                                }`}
+                                onClick={() => {
+                                  setIsStatusOpen(false);
+                                  if (!isCurrent) {
+                                    onUpdateStatus?.(selectedCohort, key);
+                                  }
+                                }}
+                              >
+                                <Icon
+                                  size={14}
+                                  strokeWidth={1.5}
+                                  aria-hidden="true"
+                                />
+                                <span>{t(`buddy.statuses.${key}`)}</span>
+                                {isCurrent && (
+                                  <Check
+                                    size={14}
+                                    strokeWidth={1.5}
+                                    aria-hidden="true"
+                                    className="buddy-status-option-check"
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <span className="buddy-status-trigger">
+                      <ActiveStatusIcon
+                        size={13}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span className="buddy-status-label">
+                        {t(`buddy.statuses.${currentStatus}`)}
+                      </span>
+                    </span>
                   )}
                 </div>
               </>
             )}
 
-            {/* Primary `+ New Cohort` trigger */}
-            <button
-              type="button"
-              className="btn primary buddy-new-cohort-btn"
-              onClick={onOpenNewCohort}
-            >
-              <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span className="buddy-btn-label">{t('buddy.newCohortBtn')}</span>
-            </button>
+            {/* Primary `+ New Cohort` trigger (gated by `manage_buddy_cohorts`) */}
+            {canManageCohorts && (
+              <button
+                type="button"
+                className="btn primary buddy-new-cohort-btn"
+                onClick={onOpenNewCohort}
+              >
+                <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span className="buddy-btn-label">{t('buddy.newCohortBtn')}</span>
+              </button>
+            )}
 
-            {/* Subtle Delete Cohort icon button (enabled when a cohort is selected) */}
-            {selectedCohort && (
+            {/* Subtle Delete Cohort icon button (gated by `manage_buddy_cohorts`) */}
+            {canManageCohorts && selectedCohort && (
               <button
                 type="button"
                 className="btn ghost buddy-delete-cohort-btn"

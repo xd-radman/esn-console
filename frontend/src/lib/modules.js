@@ -32,7 +32,7 @@ export const SUITE_MODULES = [
     iconKey: 'BarChart3',
     active: true,
     comingSoon: false,
-    permission: null,
+    permission: 'view_analytics',
     en: {
       title: 'Survey & ML Analytics',
       subtitle: 'Dynamic event surveys, Bento charts & predictive insights',
@@ -48,7 +48,7 @@ export const SUITE_MODULES = [
     iconKey: 'Users',
     active: true,
     comingSoon: false,
-    permission: 'manage_buddy_matching',
+    permission: 'view_buddy_system',
     en: {
       title: 'Buddy Matching System',
       subtitle: 'Pair incoming Erasmus students with local buddies',

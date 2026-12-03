@@ -1,9 +1,25 @@
 /* ==========================================================================
-   buddy.css — Phase 8 Buddy Matching Workspace, CSV Uploader & Roster Styles
+   buddy.css — Phase 8 Buddy Matching System Complete Workspace Styles
    Styles `BuddyMatcherPage.jsx`, `CohortHeader.jsx`, `NewCohortModal.jsx`,
-   and `DualCsvUploader.jsx` inside `@layer components` using `tokens.css`
-   custom properties exclusively so Light/Dark themes apply automatically.
+   `DualCsvUploader.jsx`, `MatchingRulesBar.jsx`, `MatchBoard.jsx`,
+   `UnmatchedDrawer.jsx`, and `SwapBuddyModal.jsx` inside `@layer components`
+   using `tokens.css` custom properties exclusively.
    ========================================================================== */
+
+/* Accessible screen-reader-only utility used by Buddy labels, legends, and captions */
+@layer utilities {
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
 
 @layer components {
   .buddy-main {
@@ -1393,6 +1409,76 @@
     color: var(--ink-secondary);
   }
 
+  /* Hide native browser file input so only our Swiss dropzone & buttons appear */
+  .buddy-file-input-hidden {
+    display: none;
+  }
+
+  /* Auto-collapsing "Rosters Ready" status strip above DualCsvUploader */
+  .buddy-rosters-ready-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding: 0.85rem 1.35rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-rosters-ready-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.7rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-rosters-ready-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--status-positive-border);
+    background-color: var(--status-positive-bg);
+    color: var(--status-positive);
+    flex-shrink: 0;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-rosters-ready-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.24rem;
+    padding-inline: 0.55rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--status-positive-border);
+    background-color: var(--status-positive-bg);
+    color: var(--status-positive);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-rosters-ready-summary {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-primary);
+    line-height: 1.35;
+  }
+
+  .buddy-rosters-ready-toggle {
+    flex-shrink: 0;
+  }
+
   /* Empty Drag-and-Drop CSV Zone */
   .buddy-dropzone {
     display: flex;
@@ -1405,9 +1491,15 @@
     border-radius: var(--radius-control);
     border: 1px dashed var(--border-strong);
     background-color: var(--bg-inset);
+    cursor: pointer;
     transition:
       background-color 140ms ease,
       border-color 140ms ease;
+
+    &:hover {
+      border-color: var(--accent-primary-border);
+      background-color: var(--bg-surface);
+    }
 
     &.is-dragover {
       border-style: solid;
@@ -2193,6 +2285,781 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     Step 8.4 — Interactive MatchBoard, UnmatchedDrawer & SwapBuddyModal
+     ------------------------------------------------------------------------ */
+  .buddy-review-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.125rem;
+    align-items: start;
+  }
+
+  @media (min-width: 72rem) {
+    .buddy-review-layout {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+  }
+
+  /* MatchBoard container, header & toolbar */
+  .buddy-board-card {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .buddy-board-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    padding: 1.15rem 1.45rem;
+  }
+
+  .buddy-board-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .buddy-board-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem 0.85rem;
+    padding: 0.85rem 1.45rem;
+    background-color: var(--bg-inset);
+    min-inline-size: 0;
+  }
+
+  /* Reusable search container + dedicated relative icon/input wrapper */
+  .buddy-search-wrap {
+    display: block;
+    min-inline-size: 0;
+    flex: 1 1 16.25rem;
+  }
+
+  .buddy-search-field {
+    position: relative;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .buddy-search-icon {
+    position: absolute;
+    inset-inline-start: 0.85rem;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .buddy-search-input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    padding-block: 0.35rem;
+    padding-inline-start: 2.4rem;
+    padding-inline-end: 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.3;
+    box-sizing: border-box;
+
+    &::placeholder {
+      color: var(--ink-faint);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-color: var(--accent-primary);
+    }
+  }
+
+  /* Toolbar Zone 2: Status segmented pills + Sort & Intro Language selects */
+  .buddy-board-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 0.85rem;
+    min-inline-size: 0;
+    flex: 0 1 auto;
+  }
+
+  .buddy-board-filter-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .buddy-board-status-pills .buddy-filter-pill-option > label {
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  .buddy-board-selects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-inline-select-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-inline-size: 0;
+
+    & > label {
+      font-size: 0.6875rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+  }
+
+  .buddy-toolbar-select {
+    inline-size: auto;
+    min-block-size: 2.15rem;
+    padding-block: 0.28rem;
+    font-size: 0.8rem;
+  }
+
+  .buddy-board-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.45rem 1.35rem;
+  }
+
+  .buddy-board-count {
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  /* Bounded internal vertical scroll area for match cards with Swiss thin scrollbar */
+  .buddy-match-list-scroll {
+    max-block-size: clamp(380px, 58vh, 680px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-inline-size: 0;
+    padding-block-start: 0.75rem;
+    padding-inline-end: 0.35rem;
+    border-block-start: 1px solid var(--border-subtle);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong, var(--border-subtle)) transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+      border-radius: var(--radius-control);
+    }
+
+    &::-webkit-scrollbar {
+      inline-size: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--border-strong);
+      border-radius: var(--radius-pill);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--ink-faint);
+    }
+  }
+
+  .buddy-match-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+  }
+
+  /* Individual Match Review Card */
+  .buddy-match-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.95rem 1.05rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    min-inline-size: 0;
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease;
+
+    &:hover {
+      border-color: var(--border-strong);
+    }
+
+    &.is-locked {
+      border-color: var(--accent-deep-border);
+      box-shadow: inset 3px 0 0 var(--accent-deep);
+      background-color: var(--bg-surface);
+    }
+  }
+
+  .buddy-match-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem 0.75rem;
+  }
+
+  .buddy-match-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .buddy-match-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .buddy-action-btn {
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.55rem;
+    font-size: 0.78rem;
+    background-color: var(--bg-elevated);
+
+    &.is-locked-btn {
+      border-color: var(--accent-deep-border);
+      background-color: var(--accent-deep-soft);
+      color: var(--accent-deep);
+    }
+
+    &.is-copied {
+      border-color: var(--status-positive-border);
+      background-color: var(--status-positive-bg);
+      color: var(--status-positive);
+    }
+
+    &.is-unmatch:hover:not(:disabled) {
+      border-color: var(--status-danger-border);
+      background-color: var(--status-danger-bg);
+      color: var(--status-danger);
+    }
+  }
+
+  /* Side-by-Side Incoming ↔ Local columns inside each match card */
+  .buddy-match-sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem 0.85rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-inset);
+  }
+
+  .buddy-match-person {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-person-role-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+  }
+
+  .buddy-person-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.65rem;
+    color: var(--accent-primary-ink);
+    line-height: 1;
+
+    &.is-local {
+      color: var(--status-active);
+    }
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+    }
+  }
+
+  .buddy-load-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.16rem;
+    padding-inline: 0.45rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-secondary);
+    font-size: 0.65rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-person-name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    min-inline-size: 0;
+  }
+
+  .buddy-person-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+  }
+
+  /* Subtle Swiss monochrome pill for student/buddy gender metadata */
+  .buddy-gender-pill {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.16rem;
+    padding-inline: 0.45rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-muted);
+    font-size: 0.65rem;
+    line-height: 1;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .buddy-person-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+  }
+
+  .buddy-person-faculty {
+    font-size: 0.8125rem;
+    color: var(--ink-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .buddy-match-bridge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    inline-size: 1.9rem;
+    block-size: 1.9rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  /* UnmatchedDrawer Side Panel */
+  .buddy-unmatched-drawer {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .buddy-drawer-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.15rem 1.25rem;
+  }
+
+  .buddy-drawer-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1rem 1.25rem 1.2rem;
+  }
+
+  .buddy-drawer-subheading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    color: var(--ink-secondary);
+    line-height: 1;
+
+    & > svg {
+      flex-shrink: 0;
+      display: block;
+      color: var(--accent-primary-ink);
+    }
+  }
+
+  .buddy-drawer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-block-size: 24rem;
+    overflow-y: auto;
+  }
+
+  .buddy-drawer-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem 0.8rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+    min-inline-size: 0;
+  }
+
+  .buddy-drawer-item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+
+  .buddy-drawer-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .buddy-drawer-faculty {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+
+  .buddy-drawer-empty {
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+
+  /* Crisp green empty state when 0 incoming students remain unmatched */
+  .buddy-all-matched-state {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--status-positive-border);
+    background-color: var(--status-positive-bg);
+    color: var(--status-positive);
+
+    & > svg {
+      flex-shrink: 0;
+      margin-block-start: 0.1rem;
+    }
+  }
+
+  .buddy-all-matched-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .buddy-all-matched-hint {
+    margin-block-start: 0.2rem;
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    line-height: 1.38;
+  }
+
+  /* SwapBuddyModal Dialog Overrides & Ranked Candidate List */
+  .buddy-swap-dialog {
+    inline-size: min(44rem, calc(100vw - 2rem));
+    max-block-size: min(86vh, 48rem);
+  }
+
+  .buddy-swap-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    overflow-y: auto;
+  }
+
+  .buddy-swap-profile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-inset);
+  }
+
+  .buddy-swap-profile-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .buddy-swap-profile-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .buddy-swap-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.55rem 0.85rem;
+    margin: 0;
+
+    & dt {
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      margin-block-end: 0.15rem;
+    }
+
+    & dd {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--ink-primary);
+      line-height: 1.35;
+    }
+  }
+
+  .buddy-swap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-block-size: 22rem;
+    overflow-y: auto;
+  }
+
+  .buddy-swap-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-elevated);
+
+    &.is-full {
+      opacity: 0.65;
+      background-color: var(--bg-inset);
+    }
+
+    &.is-ineligible:not(.is-full) {
+      border-style: dashed;
+    }
+  }
+
+  .buddy-swap-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-inline-size: 0;
+    flex: 1 1 16rem;
+  }
+
+  .buddy-swap-item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .buddy-swap-item-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .buddy-capacity-pill.is-full {
+    border-color: var(--status-warning-border);
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning);
+  }
+
+  .buddy-swap-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+  }
+
+  .buddy-swap-shared-lang {
+    font-size: 0.6875rem;
+    color: var(--accent-primary-ink);
+  }
+
+  .buddy-swap-action-btn {
+    min-inline-size: 5.5rem;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Tablet (640px–1023px): Row 1 full-width search, Row 2 pills left + selects right */
+  @media (max-width: 63.99rem) {
+    .buddy-board-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.7rem;
+    }
+
+    .buddy-board-search {
+      flex: none;
+      inline-size: 100%;
+    }
+
+    .buddy-board-controls {
+      inline-size: 100%;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  }
+
+  /* Narrow tablet & mobile (< 768px): stack Incoming ↔ Local match card columns */
+  @media (max-width: 47.99rem) {
+    .buddy-match-sides {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .buddy-match-bridge {
+      justify-self: start;
+      transform: rotate(90deg);
+    }
+
+    .buddy-match-card .buddy-contact-value {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* Mobile (< 640px): crisp full-width stacked header, toolbar rows, and 2-col controls */
+  @media (max-width: 39.99rem) {
+    .buddy-board-header,
+    .buddy-board-toolbar,
+    .buddy-board-body,
+    .buddy-drawer-header,
+    .buddy-drawer-section {
+      padding-inline: 1rem;
+    }
+
+    .buddy-board-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .buddy-board-bulk-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+      inline-size: 100%;
+
+      & > .btn {
+        justify-content: center;
+      }
+    }
+
+    .buddy-board-controls {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.65rem;
+    }
+
+    .buddy-board-status-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inline-size: 100%;
+
+      & .buddy-filter-pill-option,
+      & .buddy-filter-pill-option > label {
+        inline-size: 100%;
+      }
+    }
+
+    .buddy-board-selects {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.65rem;
+      inline-size: 100%;
+    }
+
+    .buddy-inline-select-group {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.3rem;
+    }
+
+    .buddy-toolbar-select {
+      inline-size: 100%;
+    }
+
+    .buddy-match-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inline-size: 100%;
+      gap: 0.4rem;
+
+      & > .buddy-action-btn {
+        justify-content: center;
+      }
+    }
+
+    .buddy-swap-action-btn {
+      inline-size: 100%;
+    }
+
+    .buddy-rosters-ready-bar {
+      padding-inline: 1rem;
+    }
+
+    .buddy-rosters-ready-toggle {
+      inline-size: 100%;
+      justify-content: center;
+    }
+
+    .buddy-match-list-scroll {
+      max-block-size: 62vh;
+    }
+  }
+
   @media (pointer: coarse) {
     .buddy-cohort-select,
     .buddy-status-trigger,
@@ -2201,7 +3068,11 @@
     .buddy-mapper-select,
     .buddy-dropzone-btn,
     .buddy-roster-toggle,
-    .buddy-filter-pill-option > label {
+    .buddy-filter-pill-option > label,
+    .buddy-search-input,
+    .buddy-action-btn,
+    .buddy-swap-action-btn,
+    .buddy-rosters-ready-toggle {
       min-block-size: 2.75rem;
     }
   }
@@ -2210,7 +3081,8 @@
     :where(
       .buddy-dropzone,
       .buddy-mode-option,
-      .buddy-filter-pill-option > label
+      .buddy-filter-pill-option > label,
+      .buddy-match-card
     ) {
       transition: none;
     }
@@ -2236,7 +3108,19 @@
     .buddy-roster-card,
     .buddy-roster-table-wrap,
     .buddy-missing-contact-pill,
-    .buddy-table-chip {
+    .buddy-table-chip,
+    .buddy-board-card,
+    .buddy-match-card,
+    .buddy-match-sides,
+    .buddy-search-input,
+    .buddy-unmatched-drawer,
+    .buddy-drawer-item,
+    .buddy-all-matched-state,
+    .buddy-swap-profile,
+    .buddy-swap-item,
+    .buddy-rosters-ready-bar,
+    .buddy-rosters-ready-pill,
+    .buddy-gender-pill {
       border-color: CanvasText;
     }
 

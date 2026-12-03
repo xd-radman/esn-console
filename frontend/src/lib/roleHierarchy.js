@@ -5,67 +5,138 @@
  * from `public.roles` (with safe built-in fallbacks).
  */
 
+// Ordered, extensible permission groups powering the TeamPermissionsModal tabs
+export const PERMISSION_GROUPS = [
+  { id: 'universal', labelKey: 'team.permTabUniversal' },
+  { id: 'analytics', labelKey: 'team.permTabAnalytics' },
+  { id: 'buddy', labelKey: 'team.permTabBuddy' },
+];
+
 // Extensible catalog of all site-wide permissions; add new permissions here once
 export const PERMISSION_CATALOG = [
+  // Universal permissions
   {
     key: 'view_workspace',
+    group: 'universal',
     labelKey: 'permissions.view_workspace.label',
     descKey: 'permissions.view_workspace.desc',
   },
   {
     key: 'edit_own_name',
+    group: 'universal',
     labelKey: 'permissions.edit_own_name.label',
     descKey: 'permissions.edit_own_name.desc',
   },
   {
+    key: 'manage_roles',
+    group: 'universal',
+    labelKey: 'permissions.manage_roles.label',
+    descKey: 'permissions.manage_roles.desc',
+  },
+  // Analytics module permissions
+  {
+    key: 'view_analytics',
+    group: 'analytics',
+    labelKey: 'permissions.view_analytics.label',
+    descKey: 'permissions.view_analytics.desc',
+  },
+  {
+    key: 'view_inactive_projects',
+    group: 'analytics',
+    labelKey: 'permissions.view_inactive_projects.label',
+    descKey: 'permissions.view_inactive_projects.desc',
+  },
+  {
     key: 'manage_projects',
+    group: 'analytics',
     labelKey: 'permissions.manage_projects.label',
     descKey: 'permissions.manage_projects.desc',
   },
   {
     key: 'manage_sessions',
+    group: 'analytics',
     labelKey: 'permissions.manage_sessions.label',
     descKey: 'permissions.manage_sessions.desc',
   },
   {
     key: 'manage_responses',
+    group: 'analytics',
     labelKey: 'permissions.manage_responses.label',
     descKey: 'permissions.manage_responses.desc',
   },
   {
     key: 'manage_graphs',
+    group: 'analytics',
     labelKey: 'permissions.manage_graphs.label',
     descKey: 'permissions.manage_graphs.desc',
   },
   {
     key: 'use_predictor',
+    group: 'analytics',
     labelKey: 'permissions.use_predictor.label',
     descKey: 'permissions.use_predictor.desc',
   },
+  // Buddy Matching System module permissions
   {
-    key: 'manage_buddy_matching',
-    labelKey: 'permissions.manage_buddy_matching.label',
-    descKey: 'permissions.manage_buddy_matching.desc',
+    key: 'view_buddy_system',
+    group: 'buddy',
+    labelKey: 'permissions.view_buddy_system.label',
+    descKey: 'permissions.view_buddy_system.desc',
   },
   {
-    key: 'manage_roles',
-    labelKey: 'permissions.manage_roles.label',
-    descKey: 'permissions.manage_roles.desc',
+    key: 'manage_buddy_cohorts',
+    group: 'buddy',
+    labelKey: 'permissions.manage_buddy_cohorts.label',
+    descKey: 'permissions.manage_buddy_cohorts.desc',
+  },
+  {
+    key: 'manage_buddy_rosters',
+    group: 'buddy',
+    labelKey: 'permissions.manage_buddy_rosters.label',
+    descKey: 'permissions.manage_buddy_rosters.desc',
+  },
+  {
+    key: 'manage_buddy_matches',
+    group: 'buddy',
+    labelKey: 'permissions.manage_buddy_matches.label',
+    descKey: 'permissions.manage_buddy_matches.desc',
   },
 ];
 
 // Shared baseline permissions assigned to every newly created custom role
 export const CUSTOM_ROLE_BASELINE_PERMISSIONS = {
   view_workspace: true,
-  use_predictor: true,
   edit_own_name: false,
+  manage_roles: false,
+  view_analytics: true,
+  view_inactive_projects: false,
   manage_projects: false,
   manage_sessions: false,
   manage_responses: false,
   manage_graphs: false,
-  manage_buddy_matching: false,
-  manage_roles: false,
+  use_predictor: true,
+  view_buddy_system: false,
+  manage_buddy_cohorts: false,
+  manage_buddy_rosters: false,
+  manage_buddy_matches: false,
 };
+
+// Granular Buddy System permission keys covered by legacy `manage_buddy_matching`
+const BUDDY_GRANULAR_KEYS = new Set([
+  'view_buddy_system',
+  'manage_buddy_cohorts',
+  'manage_buddy_rosters',
+  'manage_buddy_matches',
+]);
+
+// Top leadership slugs granted `view_inactive_projects` when DB row predates the key
+const TOP_LEADERSHIP_ROLES = new Set([
+  'owner',
+  'admin',
+  'president',
+  'vice_president',
+  'vice-president',
+]);
 
 // Leadership & coordinator role slugs granted `manage_buddy_matching` by default
 export const BUDDY_MATCHING_DEFAULT_ROLES = new Set([
@@ -251,23 +322,34 @@ export function getRoleLevel(roleSlug, rolesMap = {}) {
 
 /**
  * Normalizes a role's `default_permissions` map against `PERMISSION_CATALOG`,
- * applying default `manage_buddy_matching` access for designated leadership and
- * coordinator roles when an older database row has not explicitly set that key yet.
+ * preserving backward compatibility for older DB rows:
+ * - Maps legacy `manage_buddy_matching: true` (or leadership defaults) to all
+ *   4 granular Buddy keys when those keys are not yet explicitly defined.
+ * - Defaults `view_analytics` to `view_workspace` and `view_inactive_projects`
+ *   to top leadership when older rows predate those keys.
  */
 export function resolveRoleDefaultPermissions(roleSlug, rawDefaults = {}) {
   const slug = normalizeRoleSlug(roleSlug);
   const safeDefaults =
     rawDefaults && typeof rawDefaults === 'object' ? rawDefaults : {};
+  const hasLegacyBuddyTrue = safeDefaults.manage_buddy_matching === true;
+  const legacyBuddyUndefined = !Object.hasOwn(
+    safeDefaults,
+    'manage_buddy_matching'
+  );
   const normalized = {};
 
   for (const { key } of PERMISSION_CATALOG) {
     if (Object.hasOwn(safeDefaults, key) && typeof safeDefaults[key] === 'boolean') {
       normalized[key] = safeDefaults[key];
-    } else if (
-      key === 'manage_buddy_matching' &&
-      BUDDY_MATCHING_DEFAULT_ROLES.has(slug)
-    ) {
-      normalized[key] = true;
+    } else if (BUDDY_GRANULAR_KEYS.has(key)) {
+      normalized[key] =
+        hasLegacyBuddyTrue ||
+        (legacyBuddyUndefined && BUDDY_MATCHING_DEFAULT_ROLES.has(slug));
+    } else if (key === 'view_analytics') {
+      normalized[key] = Boolean(safeDefaults.view_workspace);
+    } else if (key === 'view_inactive_projects') {
+      normalized[key] = TOP_LEADERSHIP_ROLES.has(slug);
     } else {
       normalized[key] = Boolean(safeDefaults[key]);
     }
@@ -281,6 +363,9 @@ export function resolveRoleDefaultPermissions(roleSlug, rawDefaults = {}) {
  * - `owner` always receives `true` for every permission in `PERMISSION_CATALOG`.
  * - All other roles merge `rolesMap[profile.role].default_permissions` with any
  *   per-user overrides stored in `profile.permissions`.
+ * - Backward compatibility: if a legacy user override has `manage_buddy_matching: true`
+ *   and any of the 4 granular Buddy keys are undefined on the override, those keys
+ *   default to `true`.
  */
 export function resolveUserPermissions(profile, rolesMap = {}) {
   const slug = normalizeRoleSlug(profile?.role);
@@ -296,11 +381,14 @@ export function resolveUserPermissions(profile, rolesMap = {}) {
     profile?.permissions && typeof profile.permissions === 'object'
       ? profile.permissions
       : {};
+  const hasLegacyUserBuddyOverride = userOverrides.manage_buddy_matching === true;
 
   const resolved = {};
   for (const { key } of PERMISSION_CATALOG) {
     if (Object.hasOwn(userOverrides, key) && typeof userOverrides[key] === 'boolean') {
       resolved[key] = userOverrides[key];
+    } else if (BUDDY_GRANULAR_KEYS.has(key) && hasLegacyUserBuddyOverride) {
+      resolved[key] = true;
     } else {
       resolved[key] = Boolean(roleDefaults[key]);
     }

@@ -473,7 +473,7 @@ export function AuthProvider({ children }) {
   // Backward-compatible alias for project-management admin privileges
   const isAdmin = Boolean(permissions.manage_projects);
 
-  // Only top leadership (`owner`, `president`, `vice_president` / `vice-president`) can see inactive projects or set team defaults
+  // Granular permission drives inactive project visibility; top leadership controls default layouts
   const rawRoleSlug = String(profile?.role ?? role ?? '').trim().toLowerCase();
   const isTopLeadership =
     rawRoleSlug === 'owner' ||
@@ -483,7 +483,7 @@ export function AuthProvider({ children }) {
     role === 'owner' ||
     role === 'president' ||
     role === 'vice_president';
-  const canViewInactiveProjects = isTopLeadership;
+  const canViewInactiveProjects = hasPermission('view_inactive_projects');
   const canSetDefaultLayout = isTopLeadership;
 
   const value = useMemo(

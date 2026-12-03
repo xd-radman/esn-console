@@ -34,6 +34,7 @@ import { supabase } from '../../../lib/supabase.js';
 import {
   CUSTOM_ROLE_BASELINE_PERMISSIONS,
   PERMISSION_CATALOG,
+  PERMISSION_GROUPS,
   canEditRole,
   canManageUser,
   getAssignableRoles,
@@ -69,6 +70,81 @@ function buildMemberInitials(fullName, email) {
  */
 function normalizePermMap(roleSlug, rawMap = {}) {
   return resolveRoleDefaultPermissions(roleSlug, rawMap);
+}
+
+/**
+ * Reusable Swiss segmented tab bar filtering `PERMISSION_CATALOG` by group
+ * (`universal` | `analytics` | `buddy`) with live `enabled / total` count pills
+ * and arrow-key roving focus per WAI-ARIA tablist guidelines.
+ */
+function PermissionGroupTabs({
+  idPrefix,
+  activeGroup,
+  onSelectGroup,
+  permissionsMap,
+  t,
+}) {
+  const tabRefs = useRef({});
+
+  const handleKeyDown = (event, index) => {
+    let nextIndex = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % PERMISSION_GROUPS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + PERMISSION_GROUPS.length) % PERMISSION_GROUPS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = PERMISSION_GROUPS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const nextGroup = PERMISSION_GROUPS[nextIndex];
+      onSelectGroup(nextGroup.id);
+      tabRefs.current[nextGroup.id]?.focus();
+    }
+  };
+
+  return (
+    <div
+      className="perm-group-tabs"
+      role="tablist"
+      aria-label={t('team.permTabsLabel')}
+    >
+      {PERMISSION_GROUPS.map((group, index) => {
+        const groupPerms = PERMISSION_CATALOG.filter(
+          (perm) => perm.group === group.id
+        );
+        const enabledCount = groupPerms.filter((perm) =>
+          Boolean(permissionsMap?.[perm.key])
+        ).length;
+        const isSelected = activeGroup === group.id;
+
+        return (
+          <button
+            key={group.id}
+            ref={(el) => {
+              tabRefs.current[group.id] = el;
+            }}
+            id={`${idPrefix}-perm-tab-${group.id}`}
+            type="button"
+            role="tab"
+            aria-selected={isSelected}
+            tabIndex={isSelected ? 0 : -1}
+            className="perm-group-tab"
+            onClick={() => onSelectGroup(group.id)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
+          >
+            <span className="perm-group-tab-label">{t(group.labelKey)}</span>
+            <span className="perm-group-count font-mono-label tabular-nums">
+              {enabledCount}/{groupPerms.length}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function TeamPermissionsModal({ isOpen, onClose }) {
@@ -113,7 +189,12 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
   const [confirmDeleteRole, setConfirmDeleteRole] = useState(false);
   const [isDeletingRole, setIsDeletingRole] = useState(false);
 
+  // Active permission category tab (`'universal'` | `'analytics'` | `'buddy'`)
+  const [activePermGroup, setActivePermGroup] = useState('universal');
+
   const headingId = useId();
+  const memberPermTabPrefix = useId();
+  const rolePermTabPrefix = useId();
   const membersTabId = useId();
   const rolesTabId = useId();
   const searchInputId = useId();
@@ -275,6 +356,7 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
     setStagedRolePerms({});
     setNewRoleName('');
     setConfirmDeleteRole(false);
+    setActivePermGroup('universal');
     onClose?.();
   };
 
@@ -354,6 +436,7 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
     setSelectedMemberId(member.id);
     setStagedRole(savedRole);
     setStagedOverrides(savedOverrides);
+    setActivePermGroup('universal');
   };
 
   // Effective staged permissions vs saved permissions for the selected user
@@ -521,6 +604,7 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
     setSelectedRoleSlug(slug);
     setStagedRolePerms(normalizePermMap(slug, roleItem.default_permissions));
     setConfirmDeleteRole(false);
+    setActivePermGroup('universal');
   };
 
   // Detect whether staged default permissions differ from saved role defaults
@@ -790,8 +874,22 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
                     </button>
                   </div>
 
-                  <div className="perm-list">
-                    {PERMISSION_CATALOG.map((perm) => {
+                  <PermissionGroupTabs
+                    idPrefix={memberPermTabPrefix}
+                    activeGroup={activePermGroup}
+                    onSelectGroup={setActivePermGroup}
+                    permissionsMap={effectiveStagedMemberPerms}
+                    t={t}
+                  />
+
+                  <div
+                    className="perm-list"
+                    role="tabpanel"
+                    aria-labelledby={`${memberPermTabPrefix}-perm-tab-${activePermGroup}`}
+                  >
+                    {PERMISSION_CATALOG.filter(
+                      (perm) => perm.group === activePermGroup
+                    ).map((perm) => {
                       const actorHoldsPerm = hasPermission(perm.key);
                       const isChecked = Boolean(effectiveStagedMemberPerms[perm.key]);
                       const isOverridden = Object.hasOwn(stagedOverrides, perm.key);
@@ -1099,8 +1197,22 @@ export default function TeamPermissionsModal({ isOpen, onClose }) {
                   <span className="form-label">{t('team.defaultPermsHeading')}</span>
                 </div>
 
-                <div className="perm-list">
-                  {PERMISSION_CATALOG.map((perm) => {
+                <PermissionGroupTabs
+                  idPrefix={rolePermTabPrefix}
+                  activeGroup={activePermGroup}
+                  onSelectGroup={setActivePermGroup}
+                  permissionsMap={stagedRolePerms}
+                  t={t}
+                />
+
+                <div
+                  className="perm-list"
+                  role="tabpanel"
+                  aria-labelledby={`${rolePermTabPrefix}-perm-tab-${activePermGroup}`}
+                >
+                  {PERMISSION_CATALOG.filter(
+                    (perm) => perm.group === activePermGroup
+                  ).map((perm) => {
                     const actorHoldsPerm = hasPermission(perm.key);
                     const isChecked = Boolean(stagedRolePerms[perm.key]);
 

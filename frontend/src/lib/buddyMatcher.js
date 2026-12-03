@@ -12,7 +12,13 @@
  * - `runBuddyMatching({...})`: preserves locked pairs, then runs a greedy,
  *   load-balanced assignment pass over all eligible candidate pairs.
  * - `parseMatchReason(reason)`: decodes `match_reasons` codes for bilingual UI.
+ * Phase 8.4 Review, Export & Intro helpers:
+ * - `getSharedLanguages`, `getRankedCandidateBuddies` (Swap / Manual Assign ranking)
+ * - `buildWhatsAppIntroMessage` (EN / TR / bilingual plain-text intros)
+ * - `buildMatchesCsv` + `exportMatchesToCsv` (PapaParse CSV download)
  */
+
+import Papa from 'papaparse';
 
 // Turkish character folding table for reliable case-insensitive EN/TR header matching
 const TR_FOLD_MAP = {
@@ -870,4 +876,334 @@ export function runBuddyMatching({
       unmatchedCount: unmatchedIncoming.length,
     },
   };
+}
+
+/* ==========================================================================
+   Phase 8.4 — Match Review, Manual Assignment, CSV Export & WhatsApp Intros
+   ========================================================================== */
+
+/**
+ * Returns the original labels of languages shared by two participants
+ * (normalized comparison, labels taken from the first participant).
+ */
+export function getSharedLanguages(first, second) {
+  const firstLangs = buildTokenMap(first?.languages);
+  const secondLangs = buildTokenMap(second?.languages);
+  return [...firstLangs.keys()]
+    .filter((key) => secondLangs.has(key))
+    .map((key) => firstLangs.get(key));
+}
+
+// Original labels of interests shared by two participants
+function getSharedInterests(first, second) {
+  const firstInterests = buildTokenMap(first?.interests);
+  const secondInterests = buildTokenMap(second?.interests);
+  return [...firstInterests.keys()]
+    .filter((key) => secondInterests.has(key))
+    .map((key) => firstInterests.get(key));
+}
+
+// Counts current assignments per local buddy, optionally ignoring one incoming student's row
+function countLoadsByLocal(matches, ignoreIncomingId = null) {
+  const loads = new Map();
+  for (const match of Array.isArray(matches) ? matches : []) {
+    if (!match || (ignoreIncomingId != null && match.incoming_student_id === ignoreIncomingId)) {
+      continue;
+    }
+    loads.set(match.local_buddy_id, (loads.get(match.local_buddy_id) ?? 0) + 1);
+  }
+  return loads;
+}
+
+/**
+ * Ranks every local buddy for one incoming student (Swap / Manual Assign):
+ * - Computes open capacity (`max_capacity - assigned`, ignoring the student's own row).
+ * - Scores each buddy with `scoreBuddyPair`.
+ * - Order: available & eligible (score desc) -> available without shared language
+ *   -> full buddies (score desc). Each entry carries a `blockReason` flag.
+ */
+export function getRankedCandidateBuddies({
+  incoming,
+  localBuddies = [],
+  matches = [],
+  weights = DEFAULT_MATCH_WEIGHTS,
+  excludeLocalId = null,
+} = {}) {
+  if (!incoming) {
+    return [];
+  }
+
+  const loads = countLoadsByLocal(matches, incoming.id);
+
+  const ranked = (Array.isArray(localBuddies) ? localBuddies : [])
+    .filter((local) => local && local.id != null && local.id !== excludeLocalId)
+    .map((local) => {
+      const capacity = capacityOf(local);
+      const assignedCount = loads.get(local.id) ?? 0;
+      const openSlots = Math.max(0, capacity - assignedCount);
+      const result = scoreBuddyPair(incoming, local, weights);
+      const isFull = openSlots <= 0;
+
+      let blockReason = null;
+      if (isFull) {
+        blockReason = 'full';
+      } else if (!result.eligible) {
+        blockReason = 'noSharedLanguage';
+      }
+
+      return {
+        local,
+        score: result.score,
+        reasons: result.reasons,
+        eligible: result.eligible,
+        capacity,
+        assignedCount,
+        openSlots,
+        isFull,
+        blockReason,
+        sharedLanguages: getSharedLanguages(incoming, local),
+      };
+    });
+
+  // Rank tier: 0 = open & eligible, 1 = open but no shared language, 2 = full
+  const tierOf = (entry) => {
+    if (entry.isFull) {
+      return 2;
+    }
+    return entry.eligible ? 0 : 1;
+  };
+
+  return ranked.sort(
+    (a, b) =>
+      tierOf(a) - tierOf(b) ||
+      b.score - a.score ||
+      compareIds(normalizeToken(a.local.full_name), normalizeToken(b.local.full_name)) ||
+      compareIds(a.local.id, b.local.id)
+  );
+}
+
+// Plain-text intro copy (zero UI emojis) for EN and TR
+const INTRO_COPY = {
+  en: {
+    greeting: (incomingName, localName) => `Hello ${incomingName} and ${localName},`,
+    welcome:
+      'Welcome to the ESN Buddy Program! We are happy to introduce you to each other as buddies for this semester.',
+    incomingRole: 'Incoming Erasmus Student',
+    localRole: 'Local ESN Buddy',
+    contact: 'Contact',
+    faculty: 'Faculty',
+    languages: 'Languages',
+    notProvided: 'not provided',
+    commonHeading: 'What you have in common:',
+    sharedLanguages: (value) => `Shared languages: ${value}`,
+    sharedInterests: (value) => `Shared interests: ${value}`,
+    sameFaculty: (value) => `Same faculty: ${value}`,
+    relatedFaculty: 'Related faculties',
+    nudge: (localName, incomingName) =>
+      `${localName}, please reach out to ${incomingName} to say hello and help with the first days in the city. A coffee on campus is a great start!`,
+    signoff: 'Have a wonderful semester,',
+    team: 'ESN Buddy Team',
+  },
+  tr: {
+    greeting: (incomingName, localName) => `Merhaba ${incomingName} ve ${localName},`,
+    welcome:
+      'ESN Buddy Programına hoş geldiniz! Bu dönem buddy olarak sizi birbirinizle tanıştırmaktan mutluluk duyuyoruz.',
+    incomingRole: 'Gelen Erasmus Öğrencisi',
+    localRole: 'Yerel ESN Buddy',
+    contact: 'İletişim',
+    faculty: 'Fakülte',
+    languages: 'Diller',
+    notProvided: 'belirtilmedi',
+    commonHeading: 'Ortak noktalarınız:',
+    sharedLanguages: (value) => `Ortak diller: ${value}`,
+    sharedInterests: (value) => `Ortak ilgi alanları: ${value}`,
+    sameFaculty: (value) => `Aynı fakülte: ${value}`,
+    relatedFaculty: 'İlgili fakülteler',
+    nudge: (localName, incomingName) =>
+      `${localName}, lütfen ${incomingName} ile iletişime geçip merhaba de ve şehirdeki ilk günlerinde yardımcı ol. Kampüste bir kahve harika bir başlangıç olur!`,
+    signoff: 'Harika bir dönem geçirmeniz dileğiyle,',
+    team: 'ESN Buddy Ekibi',
+  },
+};
+
+function firstNameOf(participant) {
+  const full = String(participant?.full_name ?? '').trim();
+  return full.split(/\s+/)[0] || full;
+}
+
+function buildIntroBlock({ incoming, local, match, copy }) {
+  const reasons = Array.isArray(match?.match_reasons) ? match.match_reasons : [];
+  const parsedReasons = reasons.map(parseMatchReason);
+
+  const profileLines = (participant, role) => {
+    const langs = Array.isArray(participant?.languages) ? participant.languages : [];
+    return [
+      `${participant?.full_name ?? ''} (${role})`,
+      `${copy.contact}: ${participant?.contact || copy.notProvided}`,
+      `${copy.faculty}: ${participant?.faculty || copy.notProvided}`,
+      `${copy.languages}: ${langs.length > 0 ? langs.join(', ') : copy.notProvided}`,
+    ];
+  };
+
+  const commonLines = [];
+  const sharedLangs = getSharedLanguages(incoming, local);
+  const langReason = parsedReasons.find((r) => r.type === MATCH_REASON_CODES.language);
+  if (sharedLangs.length > 0 || langReason?.value) {
+    commonLines.push(
+      copy.sharedLanguages(sharedLangs.length > 0 ? sharedLangs.join(', ') : langReason.value)
+    );
+  }
+  const sharedInterests = getSharedInterests(incoming, local);
+  if (sharedInterests.length > 0) {
+    commonLines.push(copy.sharedInterests(sharedInterests.join(', ')));
+  }
+  const sameFaculty = parsedReasons.find((r) => r.type === MATCH_REASON_CODES.facultySame);
+  if (sameFaculty?.value) {
+    commonLines.push(copy.sameFaculty(sameFaculty.value));
+  } else if (parsedReasons.some((r) => r.type === MATCH_REASON_CODES.facultyRelated)) {
+    commonLines.push(copy.relatedFaculty);
+  }
+
+  const incomingFirst = firstNameOf(incoming);
+  const localFirst = firstNameOf(local);
+
+  return [
+    copy.greeting(incomingFirst, localFirst),
+    '',
+    copy.welcome,
+    '',
+    ...profileLines(incoming, copy.incomingRole),
+    '',
+    ...profileLines(local, copy.localRole),
+    ...(commonLines.length > 0
+      ? ['', copy.commonHeading, ...commonLines.map((line) => `- ${line}`)]
+      : []),
+    '',
+    copy.nudge(localFirst, incomingFirst),
+    '',
+    copy.signoff,
+    copy.team,
+  ].join('\n');
+}
+
+/**
+ * Generates a ready-to-paste plain-text WhatsApp introduction for one pair.
+ * `lang`: `'en'` | `'tr'` | `'bilingual'` (EN block, divider, TR block).
+ */
+export function buildWhatsAppIntroMessage({ incoming, local, match, lang = 'en' } = {}) {
+  if (lang === 'bilingual') {
+    return [
+      buildIntroBlock({ incoming, local, match, copy: INTRO_COPY.en }),
+      '',
+      '------------------------------',
+      '',
+      buildIntroBlock({ incoming, local, match, copy: INTRO_COPY.tr }),
+    ].join('\n');
+  }
+  return buildIntroBlock({
+    incoming,
+    local,
+    match,
+    copy: INTRO_COPY[lang] ?? INTRO_COPY.en,
+  });
+}
+
+function formatReasonForCsv(reason) {
+  const { type, value } = parseMatchReason(reason);
+  switch (type) {
+    case MATCH_REASON_CODES.language:
+      return value;
+    case MATCH_REASON_CODES.languageMissing:
+      return 'Language data missing';
+    case MATCH_REASON_CODES.interestSingle:
+      return `Shared: ${value}`;
+    case MATCH_REASON_CODES.interestsMany:
+      return `${value} Shared Interests`;
+    case MATCH_REASON_CODES.facultySame:
+      return `Same Faculty: ${value}`;
+    case MATCH_REASON_CODES.facultyRelated:
+      return 'Related Faculty';
+    case MATCH_REASON_CODES.preferenceMatch:
+      return 'Preference Match';
+    default:
+      return String(reason ?? '');
+  }
+}
+
+function slugify(text) {
+  return (
+    normalizeToken(text)
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'cohort'
+  );
+}
+
+/**
+ * Builds the CSV text and filename for a cohort's matches (highest score first).
+ */
+export function buildMatchesCsv({ cohort, matches = [], participantsById } = {}) {
+  const lookup = participantsById instanceof Map ? participantsById : new Map();
+  const joinList = (list) => (Array.isArray(list) ? list.join(', ') : '');
+
+  const rows = [...(Array.isArray(matches) ? matches : [])]
+    .sort((a, b) => (Number(b.compatibility_score) || 0) - (Number(a.compatibility_score) || 0))
+    .map((match) => {
+      const incoming = lookup.get(match.incoming_student_id) ?? {};
+      const local = lookup.get(match.local_buddy_id) ?? {};
+      return {
+        Status: match.status === 'locked' ? 'Locked' : 'Proposed',
+        'Compatibility (%)': Number(match.compatibility_score) || 0,
+        'Match Reasons': (Array.isArray(match.match_reasons) ? match.match_reasons : [])
+          .map(formatReasonForCsv)
+          .join('; '),
+        'Incoming Name': incoming.full_name ?? '',
+        'Incoming Contact': incoming.contact ?? '',
+        'Incoming Faculty': incoming.faculty ?? '',
+        'Incoming Languages': joinList(incoming.languages),
+        'Local Buddy Name': local.full_name ?? '',
+        'Local Buddy Contact': local.contact ?? '',
+        'Local Buddy Faculty': local.faculty ?? '',
+        'Local Buddy Languages': joinList(local.languages),
+      };
+    });
+
+  const fields = [
+    'Status',
+    'Compatibility (%)',
+    'Match Reasons',
+    'Incoming Name',
+    'Incoming Contact',
+    'Incoming Faculty',
+    'Incoming Languages',
+    'Local Buddy Name',
+    'Local Buddy Contact',
+    'Local Buddy Faculty',
+    'Local Buddy Languages',
+  ];
+
+  return {
+    csv: Papa.unparse({ fields, data: rows.map((row) => fields.map((f) => row[f])) }),
+    fileName: `${slugify(cohort?.title)}-buddy-matches.csv`,
+    rowCount: rows.length,
+  };
+}
+
+/**
+ * Generates the cohort match CSV and triggers a browser download
+ * (UTF-8 BOM so Excel renders Turkish characters correctly).
+ */
+export function exportMatchesToCsv({ cohort, matches = [], participantsById } = {}) {
+  const { csv, fileName, rowCount } = buildMatchesCsv({ cohort, matches, participantsById });
+
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+
+  return { fileName, rowCount };
 }

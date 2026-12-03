@@ -160,11 +160,19 @@ function RoleUploadCard({
     [role, showToast, t]
   );
 
+  const openFilePicker = () => {
+    if (!isSaving && !isClearing) {
+      fileInputRef.current?.click();
+    }
+  };
+
   const handleFileInputChange = (event) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
       handleCsvFile(selectedFile);
     }
+    // Reset input value so re-selecting the same filename still fires `onChange`
+    event.target.value = '';
   };
 
   const handleDragOver = (event) => {
@@ -425,14 +433,14 @@ function RoleUploadCard({
         </p>
       </div>
 
-      {/* Hidden native CSV file picker triggered by dropzone or toolbar buttons */}
+      {/* Hidden native CSV file picker triggered via `fileInputRef` */}
       <input
         ref={fileInputRef}
         id={fileInputId}
         name={`csv_file_${role}`}
         type="file"
         accept=".csv,text/csv"
-        className="sr-only"
+        className="buddy-file-input-hidden"
         onChange={handleFileInputChange}
       />
 
@@ -440,6 +448,7 @@ function RoleUploadCard({
       {!stagedCsv ? (
         <div
           className={`buddy-dropzone ${isDragOver ? 'is-dragover' : ''}`}
+          onClick={openFilePicker}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -455,10 +464,18 @@ function RoleUploadCard({
               : t('buddy.uploader.dropHintIncoming')}
           </p>
 
-          <label htmlFor={fileInputId} className="btn buddy-dropzone-btn">
+          <button
+            type="button"
+            className="btn buddy-dropzone-btn"
+            disabled={isSaving || isClearing}
+            onClick={(event) => {
+              event.stopPropagation();
+              openFilePicker();
+            }}
+          >
             <FileSpreadsheet size={15} strokeWidth={1.5} aria-hidden="true" />
             <span>{t('buddy.uploader.chooseFileBtn')}</span>
-          </label>
+          </button>
 
           {parseError && (
             <p id={errorAlertId} className="buddy-inline-error" role="alert">
@@ -504,10 +521,18 @@ function RoleUploadCard({
             </div>
 
             <div className="buddy-staged-fileactions">
-              <label htmlFor={fileInputId} className="btn buddy-compact-btn">
+              <button
+                type="button"
+                className="btn buddy-compact-btn"
+                disabled={isSaving}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openFilePicker();
+                }}
+              >
                 <RefreshCw size={13} strokeWidth={1.5} aria-hidden="true" />
                 <span>{t('buddy.uploader.replaceFileBtn')}</span>
-              </label>
+              </button>
 
               <button
                 type="button"

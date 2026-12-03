@@ -6,11 +6,13 @@
  * compatibility from legacy `/project/:projectId` paths.
  */
 
+import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useAuth } from './context/AuthContext.jsx';
 import { useData } from './context/DataContext.jsx';
 import { useLang } from './context/LangContext.jsx';
+import { useToast } from './context/ToastContext.jsx';
 import Header from './components/shared/Header.jsx';
 import ErrorToast from './components/shared/ErrorToast.jsx';
 import SuiteHomePage from './pages/SuiteHomePage.jsx';
@@ -59,6 +61,32 @@ function ProtectedRoute({ children }) {
 }
 
 /**
+ * Module-level permission guard redirecting unauthorized direct URL visits
+ * cleanly back to `/` with a subtle bottom-right toast notification.
+ */
+function ModuleRouteGuard({ permission, children }) {
+  const { hasPermission, loading } = useAuth();
+  const { t } = useLang();
+  const { showToast } = useToast();
+  const notifiedRef = useRef(false);
+
+  const isAllowed = !permission || hasPermission(permission);
+
+  useEffect(() => {
+    if (!loading && !isAllowed && !notifiedRef.current) {
+      notifiedRef.current = true;
+      showToast(t('buddy.accessDenied'), 'info');
+    }
+  }, [isAllowed, loading, showToast, t]);
+
+  if (!loading && !isAllowed) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
+
+/**
  * Redirects legacy `/project/:projectId` and `/project/:projectId/predictor`
  * bookmarks cleanly to `/analytics/project/:projectId` while preserving `:projectId`.
  */
@@ -99,7 +127,9 @@ export default function App() {
           path="/analytics"
           element={
             <ProtectedRoute>
-              <AnalyticsDirectoryPage />
+              <ModuleRouteGuard permission="view_analytics">
+                <AnalyticsDirectoryPage />
+              </ModuleRouteGuard>
             </ProtectedRoute>
           }
         />
@@ -107,7 +137,9 @@ export default function App() {
           path="/analytics/project/:projectId"
           element={
             <ProtectedRoute>
-              <ProjectDashboard />
+              <ModuleRouteGuard permission="view_analytics">
+                <ProjectDashboard />
+              </ModuleRouteGuard>
             </ProtectedRoute>
           }
         />
@@ -115,7 +147,9 @@ export default function App() {
           path="/analytics/project/:projectId/predictor"
           element={
             <ProtectedRoute>
-              <PredictorPage />
+              <ModuleRouteGuard permission="view_analytics">
+                <PredictorPage />
+              </ModuleRouteGuard>
             </ProtectedRoute>
           }
         />
@@ -125,7 +159,9 @@ export default function App() {
           path="/buddy-matcher"
           element={
             <ProtectedRoute>
-              <BuddyMatcherPage />
+              <ModuleRouteGuard permission="view_buddy_system">
+                <BuddyMatcherPage />
+              </ModuleRouteGuard>
             </ProtectedRoute>
           }
         />

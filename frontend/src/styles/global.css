@@ -1455,6 +1455,108 @@
     color: var(--ink-muted);
   }
 
+  /* Segmented Universal / Module-Specific permission category tab bar */
+  .perm-group-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-control);
+    background-color: var(--bg-inset);
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-inline-size: 0;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .perm-group-tab {
+    position: relative;
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-block-size: 2.15rem;
+    padding-block: 0.35rem;
+    padding-inline: 0.7rem;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius-control) - 2px);
+    background-color: transparent;
+    color: var(--ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease;
+
+    &:hover:not([aria-selected='true']) {
+      color: var(--ink-primary);
+      background-color: var(--bg-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Style active tab from `aria-selected` with a non-color bottom underline */
+    &[aria-selected='true'] {
+      border-color: var(--border-hairline);
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-card);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0.5rem 0;
+        border-block-end: 2px solid var(--accent-primary);
+      }
+
+      & .perm-group-count {
+        border-color: var(--accent-primary-border);
+        background-color: var(--accent-primary-soft);
+        color: var(--accent-primary-ink);
+      }
+    }
+  }
+
+  .perm-group-count {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.14rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+    background-color: var(--bg-surface);
+    color: var(--ink-muted);
+    font-size: 0.65rem;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  @media (max-width: 39.99rem) {
+    .perm-group-tabs {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+
+    .perm-group-tab {
+      flex: 1 1 auto;
+      padding-inline: 0.55rem;
+    }
+  }
+
   .perm-list {
     display: flex;
     flex-direction: column;
