@@ -7,9 +7,6 @@
  * 2. Active Workspaces Bento Grid: Clickable cards for every permitted module
  *    from `getAccessibleModules(hasPermission)` with live Supabase counts on
  *    both Survey & ML Analytics and Buddy Matching (`buddy_cohorts` & `buddy_matches`).
- * 3. Upcoming Suite Modules Strip: Compact 3-column hairline preview tiles for
- *    planned `comingSoon` modules (`Treasury & Budgets`, `Event Logistics`,
- *    `CM Recap Studio`).
  */
 
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -17,7 +14,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   CircleCheck,
-  Clock,
   FileText,
   FolderKanban,
   LayoutGrid,
@@ -32,7 +28,6 @@ import { useLang } from '../context/LangContext.jsx';
 import {
   MODULE_ICON_MAP,
   getAccessibleModules,
-  getUpcomingModules,
 } from '../lib/modules.js';
 import TeamPermissionsModal from '../components/shared/modals/TeamPermissionsModal.jsx';
 
@@ -58,7 +53,6 @@ export default function SuiteHomePage() {
   });
 
   const activeHeadingId = useId();
-  const upcomingHeadingId = useId();
 
   const canManageRoles = hasPermission('manage_roles');
   const canViewAnalytics = hasPermission('view_analytics');
@@ -116,12 +110,11 @@ export default function SuiteHomePage() {
     };
   }, [canViewBuddySystem]);
 
-  // Resolve permitted active modules and planned `comingSoon` modules from registry
+  // Resolve permitted active modules from registry
   const accessibleModules = useMemo(
     () => getAccessibleModules(hasPermission),
     [hasPermission]
   );
-  const upcomingModules = useMemo(() => getUpcomingModules(), []);
 
   // Filter Analytics projects using the same leadership visibility rule as `/analytics`
   const visibleProjects = useMemo(
@@ -415,68 +408,6 @@ export default function SuiteHomePage() {
                       <ArrowUpRight size={18} strokeWidth={1.5} />
                     </span>
                   </footer>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 3. Upcoming Suite Modules Strip (`COMING SOON`) */}
-        <section
-          className="suite-upcoming-section"
-          aria-labelledby={upcomingHeadingId}
-        >
-          <div className="suite-upcoming-header">
-            <div className="suite-tray-heading">
-              <div className="suite-tray-title-row">
-                <h2
-                  id={upcomingHeadingId}
-                  className="font-editorial suite-upcoming-heading"
-                >
-                  {t('suite.upcomingSectionTitle')}
-                </h2>
-                <span className="suite-count-pill tabular-nums">
-                  <span>
-                    {t('suite.upcomingCount', { count: upcomingModules.length })}
-                  </span>
-                </span>
-              </div>
-              <p className="suite-upcoming-intro">
-                {t('suite.upcomingSectionSubtitle')}
-              </p>
-            </div>
-          </div>
-
-          <div className="suite-upcoming-grid">
-            {upcomingModules.map((mod) => {
-              const copy = mod[lang] ?? mod.en;
-              const ModIcon = MODULE_ICON_MAP[mod.iconKey] ?? LayoutGrid;
-
-              return (
-                <article
-                  key={mod.id}
-                  className="suite-upcoming-card"
-                  aria-disabled="true"
-                >
-                  <header className="suite-upcoming-top">
-                    <span className="suite-upcoming-icon" aria-hidden="true">
-                      <ModIcon size={17} strokeWidth={1.5} />
-                    </span>
-
-                    <span className="suite-coming-soon-pill">
-                      <Clock size={12} strokeWidth={1.5} aria-hidden="true" />
-                      <span className="suite-pill-text">
-                        {t('suite.comingSoonBadge')}
-                      </span>
-                    </span>
-                  </header>
-
-                  <div className="suite-upcoming-copy">
-                    <h3 className="font-editorial suite-upcoming-title">
-                      {copy.title}
-                    </h3>
-                    <p className="suite-upcoming-subtitle">{copy.subtitle}</p>
-                  </div>
                 </article>
               );
             })}

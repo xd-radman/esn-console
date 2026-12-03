@@ -42,7 +42,6 @@ export const translations = {
       activeModulesCount: '{count} Active',
       activeBadge: 'Active',
       newModuleBadge: 'New Module',
-      comingSoonBadge: 'Coming Soon',
       openModule: 'Open Workspace',
       metrics: {
         projects: 'Projects',
@@ -54,10 +53,6 @@ export const translations = {
         readyForSetup: 'Ready for Setup',
         syncing: 'Syncing...',
       },
-      upcomingSectionTitle: 'Upcoming Suite Modules',
-      upcomingSectionSubtitle:
-        'Planned ESN management workspaces slotting into this suite in upcoming phases.',
-      upcomingCount: '{count} Planned',
       pageTitle: 'Suite Home | ESN Console',
       modules: {
         analytics: {
@@ -69,21 +64,6 @@ export const translations = {
           title: 'Buddy Matching System',
           shortTitle: 'Buddy Matching',
           subtitle: 'Pair incoming Erasmus students with local buddies',
-        },
-        finance: {
-          title: 'Treasury & Budgets',
-          shortTitle: 'Treasury & Budgets',
-          subtitle: 'Event budgets, ticket revenue & reimbursement tracking',
-        },
-        events: {
-          title: 'Event Logistics',
-          shortTitle: 'Event Logistics',
-          subtitle: 'Run-of-show checklists, venues & trip coordination',
-        },
-        comms: {
-          title: 'CM Recap Studio',
-          shortTitle: 'CM Recap Studio',
-          subtitle: 'Post-event social recap cards & announcement kits',
         },
       },
       buddyShell: {
@@ -1238,7 +1218,6 @@ export const translations = {
       activeModulesCount: '{count} Aktif',
       activeBadge: 'Aktif',
       newModuleBadge: 'Yeni Modül',
-      comingSoonBadge: 'Yakında',
       openModule: 'Çalışma Alanını Aç',
       metrics: {
         projects: 'Proje',
@@ -1250,10 +1229,6 @@ export const translations = {
         readyForSetup: 'Kuruluma Hazır',
         syncing: 'Eşitleniyor...',
       },
-      upcomingSectionTitle: 'Yaklaşan Paket Modülleri',
-      upcomingSectionSubtitle:
-        'Gelecek fazlarda bu yönetim paketine eklenecek planlı ESN çalışma alanları.',
-      upcomingCount: '{count} Planlı',
       pageTitle: 'Konsol Ana Sayfa | ESN Console',
       modules: {
         analytics: {
@@ -1265,21 +1240,6 @@ export const translations = {
           title: 'Buddy Eşleştirme Sistemi',
           shortTitle: 'Buddy Eşleştirme',
           subtitle: 'Gelen Erasmus öğrencilerini yerel buddy’lerle eşleştirin',
-        },
-        finance: {
-          title: 'Hazine ve Bütçe',
-          shortTitle: 'Hazine ve Bütçe',
-          subtitle: 'Etkinlik bütçeleri, bilet gelirleri ve harcama takibi',
-        },
-        events: {
-          title: 'Etkinlik Lojistiği',
-          shortTitle: 'Etkinlik Lojistiği',
-          subtitle: 'Etkinlik akış listeleri, mekanlar ve gezi koordinasyonu',
-        },
-        comms: {
-          title: 'İletişim ve Özet Stüdyosu',
-          shortTitle: 'İletişim ve Özet Stüdyosu',
-          subtitle: 'Etkinlik sonrası sosyal medya özet kartları ve duyuru kitleri',
         },
       },
       buddyShell: {
